@@ -70,15 +70,21 @@ function turnLine(number, cells, extra = "") {
 function turnCell(m) {
   if (!m) return h("span.turn-cell");
   const bingo = !!m.placement && placedSquares(m.placement).length === BINGO_TILES;
+  return moveCell({ text: turnText(m), struck: m.kind === "invalid", score: m.score, total: m.byMe ? m.myTotal : m.opponentTotal, bingo });
+}
+
+export function moveCell({ text, struck = false, score, total, hit = false, bingo = false }) {
   return h("span", { class: "turn-cell" + (bingo ? " bingo" : "") },
-    h("span.turn-text.ellipsis", {}, turnText(m)), h("span.turn-points", {}, m.score), totalBadge(m.byMe ? m.myTotal : m.opponentTotal));
+    h("span", { class: "turn-text ellipsis" + (struck ? " struck" : "") }, text),
+    h("span", { class: "turn-points" + (hit ? " hit" : "") }, score + (hit ? "✓" : "")),
+    totalBadge(total));
 }
 
 function turnText(m) {
   if (m.kind === "play") return `${m.coords} ${m.word}`;
   if (m.kind === "exchange") return "cambio " + (m.tiles || m.count);
   if (m.kind === "pass") return "pase";
-  return "inválida";
+  return m.kind === "invalid" && m.word ? m.word : "inválida";
 }
 
 function totalBadge(total) {

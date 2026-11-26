@@ -291,8 +291,13 @@ function roundsOf(t, watching) {
 function roundOf(r, other) {
   const master = r.entries.find((e) => e.name === MASTER);
   if (!master || !other) return null;
-  const play = (e) => ({ text: e.text, score: e.points });
+  const play = (e) => ({ ...shownText(e), score: e.points });
   return { number: r.number, master: play(master), mine: play(other), hit: other.points > 0 && other.points === master.points };
+}
+
+function shownText(e) {
+  const word = e.invalid ? e.text.split(" ").at(-1) : null;
+  return word ? { text: word, struck: true } : { text: e.text };
 }
 
 function bestOf(r) {

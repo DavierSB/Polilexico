@@ -22,9 +22,14 @@ function playedMove(m, cells) {
   return {
     byMe: m.ByHuman, kind: m.Kind, coords: m.Coords, tiles: m.Tiles, count: m.TileCount, score: m.Score,
     myTotal: m.HumanTotal, opponentTotal: m.BotTotal, placement: p,
-    word: p ? spelled(p, cells).split(" ")[1] : m.Tiles.replace(/[[\]]/g, ""),
+    word: mainWord(m, cells),
     words: (m.Words ?? "").split(" ").filter(Boolean), letters: m.Kind === "invalid" ? usedLetters(m) : [],
   };
+}
+
+function mainWord(m, cells) {
+  const p = m.Kind === "play" || m.Kind === "invalid" ? parsePlacement(`${m.Coords} ${m.Tiles}`) : null;
+  return p ? spelled(p, cells).split(" ")[1] : m.Tiles.replace(/[[\]]/g, "");
 }
 
 function usedLetters(m) {

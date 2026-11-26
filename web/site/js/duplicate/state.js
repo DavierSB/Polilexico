@@ -26,8 +26,9 @@ export function totals(rounds) {
 
 function roundOf(t, cells) {
   const master = play(t.MasterCoords, t.MasterTiles, cells);
-  const mine = t.HumanKind === "play" ? play(t.HumanCoords, t.HumanTiles, cells) : { text: MINE_TEXT[t.HumanKind] ?? "pase", bingo: false };
-  const assumed = t.HumanKind === "invalid" ? { ...play(t.HumanCoords, t.HumanTiles, cells), score: t.AssumedScore, hit: t.AssumedHit, invalid: true } : null;
+  const invalid = t.HumanKind === "invalid" ? play(t.HumanCoords, t.HumanTiles, cells) : null;
+  const mine = t.HumanKind === "play" ? play(t.HumanCoords, t.HumanTiles, cells) : invalid ? struckPlay(invalid) : { text: MINE_TEXT[t.HumanKind] ?? "pase", bingo: false };
+  const assumed = invalid ? { ...invalid, score: t.AssumedScore, hit: t.AssumedHit, invalid: true } : null;
   return {
     number: t.Number, master: { ...master, score: t.MasterScore }, mine: { ...mine, score: t.HumanScore }, hit: t.Hit,
     assumed: assumed ?? { ...mine, score: t.HumanScore, hit: t.Hit, invalid: false },
@@ -38,6 +39,11 @@ function play(coords, tiles, cells) {
   const p = parsePlacement(`${coords} ${tiles}`);
   if (!p) return { text: tiles || "pase", bingo: false };
   return { text: spelled(p, cells), bingo: placedSquares(p).length === BINGO_TILES };
+}
+
+function struckPlay(p) {
+  const word = p.text.split(" ")[1];
+  return word ? { text: word, struck: true, bingo: false } : { text: MINE_TEXT.invalid, bingo: false };
 }
 
 function realRound(r) {

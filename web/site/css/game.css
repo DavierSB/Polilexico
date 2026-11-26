@@ -139,7 +139,7 @@
 
 .side-title { font-family: var(--body-font); font-weight: 600; font-size: 16px; color: var(--on-surface-variant); }
 
-.moves-scroll { overflow: auto; max-height: 60dvh; }
+.moves-scroll { overflow: auto; max-height: 60dvh; background: inherit; }
 
 table.moves { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 
@@ -155,11 +155,11 @@ table.moves tr.mine td:nth-child(2) { color: var(--primary); }
 
 .moves-empty { margin: 8px 0; }
 
-.turns { display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; }
+.turns { display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; background: inherit; }
 
 .turn-line { display: flex; align-items: center; gap: 0; padding: 3px 0; min-width: 0; }
 
-.turn-head { position: sticky; top: 0; padding: 0 0 4px; border-bottom: 1px solid var(--outline-variant); background: inherit; }
+.turn-head { position: sticky; top: 0; z-index: 1; padding: 0 0 4px; border-bottom: 1px solid var(--outline-variant); background: inherit; }
 
 .turn-number { flex: none; width: 18px; font-size: 11px; }
 
@@ -178,8 +178,6 @@ table.moves tr.mine td:nth-child(2) { color: var(--primary); }
 .turn-delta { padding: 0 3px; }
 
 .turn-dots { height: 9px; margin-top: 4px; background: linear-gradient(to right, var(--outline) 50%, transparent 0) center / 8px 1px repeat-x; }
-
-.turn-cell.dup-cell { flex-direction: row; padding-right: 6px; }
 
 .turn-points.hit { color: var(--primary); font-weight: 700; }
 
@@ -569,7 +567,6 @@ button.word-row { cursor: pointer; }
 
 .watch-moves { max-height: 150px; overflow-y: auto; background: inherit; }
 
-.watch-moves .turns { background: inherit; }
 
 .spinner.small { width: 18px; height: 18px; border-width: 3px; }
 

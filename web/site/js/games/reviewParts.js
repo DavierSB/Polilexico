@@ -4,8 +4,10 @@ import { parsePlacement, spelled } from "../placement.js";
 import { fullBag, tokens, parseBoard, BLANK } from "../tiles.js";
 import { infoButton } from "../classic/options.js";
 import { alias } from "./list.js";
+import { moveCell } from "../classic/moves.js";
 
 const RACK = 7;
+const INVALID = /^\(Inválida (\S+ \S+):.*\)$/;
 const WHO = { "Tú": "Tu jugada", "Máster": "Jugada del Máster" };
 const EQUITY_INFO = "El valor de la jugada, considerando su puntuación y lo que queda en la mano.";
 const PRE_ENDGAME_INFO = "El equity usual, pero incorpora penalizaciones por conservar la Q sin poder colocarla o arriesgarse a robarla, así como bonificaciones por mandar la Q a la bolsa si se estima que el rival no puede colocarla.";
@@ -16,7 +18,7 @@ export const PRE_ENDGAME_COLUMN = { title: "Equity", info: PRE_ENDGAME_INFO };
 export const FINAL_COLUMN = { title: "Final", info: FINAL_INFO };
 
 export function moveOf(t, m) {
-  const raw = m.Description.replace(/^\(Inválida (\S+ \S+):.*\)$/, "$1");
+  const raw = m.Description.replace(INVALID, "$1");
   const placement = parsePlacement(raw);
   const equity = m.HasEquity ? m.Equity : (t.Candidates ?? []).find((c) => c.Description === m.Description && c.HasEquity)?.Equity;
   return { text: placement ? spelled(placement, t.cells) : m.Description, score: m.Score, equity, placement };
@@ -140,14 +142,21 @@ export function reviewMovesDialog(ui, go) {
 }
 
 function rowNames(ui) {
-  if (!ui.classic) return [ui.me, ui.opponent];
+  if (!ui.classic) return [ui.opponent, ui.me];
   return ui.game.HumanStarts ? [ui.me, ui.opponent] : [ui.opponent, ui.me];
 }
 
 function playedRows(ui) {
   const turns = ui.game.Turns;
-  if (!ui.classic) return turns.map((t, i) => ({ turn: i, left: played(t, t.Marks?.find((m) => m.Who === "Tú"), t.MyScore), right: played(t, t.Marks?.find((m) => m.Who !== "Tú"), t.OpponentScore) }));
+  if (!ui.classic) return turns.map((t, i) => duplicateRow(t, i));
   return turns.reduce((rows, t, i) => place(rows, i, t, ui), []);
+}
+
+function duplicateRow(t, i) {
+  const master = played(t, t.Marks?.find((m) => m.Who !== "Tú"), t.OpponentScore);
+  const mine = played(t, t.Marks?.find((m) => m.Who === "Tú"), t.MyScore);
+  if (mine && master) mine.hit = !mine.struck && mine.score > 0 && mine.score === master.score;
+  return { turn: i, left: master, right: mine };
 }
 
 function place(rows, i, t, ui) {
@@ -165,12 +174,13 @@ function place(rows, i, t, ui) {
 function played(t, mark, before) {
   if (!mark) return null;
   t.cells ??= parseBoard(t.Board);
-  return { text: moveOf(t, mark).text, score: mark.Score, total: before + mark.Score };
+  const text = moveOf(t, mark).text;
+  const struck = INVALID.test(mark.Description) && !!text.split(" ")[1];
+  return { text: struck ? text.split(" ")[1] : text, struck, score: mark.Score, total: before + mark.Score };
 }
 
 function playedCell(m) {
-  if (!m) return h("span.turn-cell");
-  return h("span.turn-cell", {}, h("span.turn-text.ellipsis", {}, m.text), h("span.turn-points", {}, m.score), h("b.total-badge", {}, m.total));
+  return m ? moveCell(m) : h("span.turn-cell");
 }
 
 function movesLine(number, cells, extra, open) {

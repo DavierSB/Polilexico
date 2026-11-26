@@ -1,6 +1,7 @@
 import { h } from "../dom.js";
 import { openDialog, actions } from "../dialogs.js";
 import { totals } from "./state.js";
+import { moveCell } from "../classic/moves.js";
 
 export function movesDialog(rounds, who = "Tú") {
   const body = h("div.moves-scroll", {}, roundLines(rounds, who));
@@ -10,15 +11,16 @@ export function movesDialog(rounds, who = "Tú") {
 
 function roundLines(rounds, who) {
   if (!rounds.length) return h("p.muted.moves-empty", {}, "Todavía no hay movidas.");
+  let master = 0, mine = 0;
   return h("div.turns", {},
-    h("div.turn-line.turn-head", {}, h("b.turn-number", {}, "#"), h("b.turn-cell", {}, "Máster"), h("b.turn-cell", {}, who)),
-    rounds.map((r) => h("div.turn-line", {}, h("span.turn-number", {}, r.number), roundCell(r.master, false), roundCell(r.mine, r.hit))),
+    h("div.turn-line.turn-head", {}, h("b.turn-number", {}, "#"), h("b.turn-cell", {}, "Máster"), h("span.turn-sep", {}, "|"), h("b.turn-cell", {}, who)),
+    rounds.map((r) => h("div.turn-line", {}, h("span.turn-number", {}, r.number),
+      roundCell(r.master, (master += r.master.score)), h("span.turn-sep", {}, "|"), roundCell(r.mine, (mine += r.mine.score), r.hit))),
   );
 }
 
-function roundCell(play, hit) {
-  return h("span", { class: "turn-cell dup-cell" + (play.bingo ? " bingo" : "") },
-    h("span.turn-text.ellipsis", {}, play.text), h("span", { class: "turn-points" + (hit ? " hit" : "") }, play.score + (hit ? " ✓" : "")));
+function roundCell(play, total, hit = false) {
+  return moveCell({ text: play.text, struck: !!play.struck, score: play.score, total, hit, bingo: play.bingo });
 }
 
 export function roundDialog(round) {
@@ -32,7 +34,7 @@ export function roundDialog(round) {
 }
 
 function playLine(who, play) {
-  return h("div.round-line", {}, h("span.muted", {}, who), h("div.row", {}, h("span.grow.round-play", {}, play.text), h("b.round-points", {}, play.score)));
+  return h("div.round-line", {}, h("span.muted", {}, who), h("div.row", {}, h("span", { class: "grow round-play" + (play.struck ? " struck" : "") }, play.text), h("b.round-points", {}, play.score)));
 }
 
 export function endDialogs(state, skipInvalids = false) {
