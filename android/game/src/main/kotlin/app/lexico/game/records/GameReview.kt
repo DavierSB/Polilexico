@@ -49,7 +49,7 @@ data class ReviewTurn(
   val preEndgame: Boolean = false,
 )
 
-data class ReviewMove(val text: String, val score: Int, val equity: Double?, val placement: Placement?)
+data class ReviewMove(val text: String, val score: Int, val equity: Double?, val placement: Placement?, val invalid: Boolean = false)
 
 data class ReviewMark(val who: String, val move: ReviewMove, val rank: Int?)
 

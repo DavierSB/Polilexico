@@ -1,7 +1,6 @@
 package app.lexico.ui.classic
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +24,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.lexico.ui.common.MoveCell
 import app.lexico.ui.common.MoveText
+import app.lexico.ui.common.MovesSeparator
+import app.lexico.ui.common.TotalBadge
+import app.lexico.ui.common.mainWord
 import app.lexico.ui.common.moveNumberWidth
 import app.lexico.ui.common.MovesTableDialog
 
@@ -71,7 +73,7 @@ private fun MovesHeader(names: Pair<String, String>) {
   Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
     Text("#", Modifier.width(moveNumberWidth()), fontSize = 11.sp, fontWeight = FontWeight.Bold)
     Text(names.first, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    Separator()
+    MovesSeparator()
     Text(names.second, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
   }
 }
@@ -80,9 +82,9 @@ private fun MovesHeader(names: Pair<String, String>) {
 private fun TurnRow(number: Int, turn: Turn) {
   Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
     Text("$number", Modifier.width(moveNumberWidth()), fontSize = 11.sp)
-    MoveCell(turn.first)
-    Separator()
-    MoveCell(turn.second)
+    TurnCell(turn.first)
+    MovesSeparator()
+    TurnCell(turn.second)
   }
 }
 
@@ -107,7 +109,7 @@ private fun EndingRow(left: @Composable RowScope.() -> Unit, right: @Composable 
   Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
     Spacer(Modifier.width(moveNumberWidth()))
     left()
-    Separator()
+    MovesSeparator()
     right()
   }
 }
@@ -138,35 +140,15 @@ private fun DottedLine() {
 }
 
 @Composable
-private fun Separator() {
-  Text("|", Modifier.padding(horizontal = 3.dp), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-}
-
-@Composable
-private fun RowScope.MoveCell(m: Move?) {
-  Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-    if (m == null) return@Row
-    MoveText(moveText(m), Modifier.weight(1f), bingo = m.isBingo)
-    Text(
-      "${m.points}", Modifier.padding(horizontal = 3.dp), fontSize = 12.sp,
-      color = if (m.isBingo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-      fontWeight = if (m.isBingo) FontWeight.Bold else FontWeight.Normal,
-    )
-    TotalBadge(if (m.side == Side.ME) m.myTotal else m.opponentTotal)
-  }
+private fun RowScope.TurnCell(m: Move?) {
+  if (m == null) return Spacer(Modifier.weight(1f))
+  val total = if (m.side == Side.ME) m.myTotal else m.opponentTotal
+  MoveCell(moveText(m), m.points, total, struck = m.type == MoveType.INVALID, bingo = m.isBingo)
 }
 
 private fun moveText(m: Move): String = when (m.type) {
   MoveType.PLACEMENT -> m.text
-  MoveType.INVALID -> "inválida"
+  MoveType.INVALID -> mainWord(m.text).ifEmpty { "inválida" }
   MoveType.PASS -> "pase"
   MoveType.EXCHANGE -> "cambio " + m.text.ifEmpty { "${m.tiles}" }
-}
-
-@Composable
-private fun TotalBadge(total: Int) {
-  Text(
-    "$total", Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-    color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-  )
 }

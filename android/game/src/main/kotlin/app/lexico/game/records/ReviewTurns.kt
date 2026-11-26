@@ -27,4 +27,4 @@ private fun mark(board: Board, m: Mark): ReviewMark =
   ReviewMark(m.who, reviewMove(board, m.description, m.score.toInt(), null), m.rank.toInt().takeIf { it >= 0 })
 
 private fun reviewMove(board: Board, description: String, score: Int, equity: Double?): ReviewMove =
-  ReviewMove(moveText(board, description), score, equity, Placement.parseOrNull(attempted(description)))
+  ReviewMove(moveText(board, description), score, equity, Placement.parseOrNull(attempted(description)), attempted(description) != description)

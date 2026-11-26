@@ -35,6 +35,7 @@ import app.lexico.ui.common.GameBar
 import app.lexico.ui.common.LocalChat
 import app.lexico.ui.common.NOT_IN_A_LINE
 import app.lexico.ui.common.Notice
+import app.lexico.ui.common.mainWord
 import app.lexico.ui.common.RoundBar
 import app.lexico.ui.common.rememberNotice
 import kotlinx.coroutines.delay
@@ -203,8 +204,13 @@ private fun Table(view: SeatView) = if (view.watching) LeaderboardTable(view) el
 private fun movesOf(view: SeatView): List<Round> = view.rounds.mapNotNull { r ->
   val master = r.entries.find { it.name == MASTER_NAME } ?: return@mapNotNull null
   val other = (if (view.watching) bestOf(r) else r.entries.find { it.name == view.me }) ?: return@mapNotNull null
-  Round(r.number, RoundPlay(master.text, master.points), RoundPlay(other.text, other.points), hit = other.points > 0 && other.points == master.points)
+  Round(r.number, seatPlay(master), seatPlay(other), hit = other.points > 0 && other.points == master.points)
 }
+
+private fun seatPlay(e: SeatEntry): RoundPlay =
+  if (e.text.startsWith(INVALID_PREFIX)) RoundPlay(mainWord(e.text.removePrefix(INVALID_PREFIX)), e.points, struck = true) else RoundPlay(e.text, e.points)
+
+private const val INVALID_PREFIX = "inválida: "
 
 private fun bestOf(r: SeatRound): SeatEntry? = r.entries.filter { it.name != MASTER_NAME }.maxByOrNull { it.points }
 

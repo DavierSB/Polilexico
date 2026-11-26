@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -41,7 +42,8 @@ private fun RoundPlayRow(who: String, play: RoundPlay) {
   Column {
     Text(who, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Text(play.text, Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 17.sp)
+      Text(play.text, Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 17.sp,
+        textDecoration = if (play.struck) TextDecoration.LineThrough else null)
       Text("${play.points}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
   }

@@ -3,6 +3,7 @@ package app.lexico.modes.duplicate
 import app.lexico.game.modes.duplicate.DuplicatePhase
 import app.lexico.game.modes.duplicate.DuplicateState
 import app.lexico.game.modes.duplicate.RoundResult
+import app.lexico.ui.common.mainWord
 import app.lexico.ui.duplicate.DuplicateView
 import app.lexico.ui.duplicate.InvalidPlay
 import app.lexico.ui.duplicate.Phase
@@ -33,7 +34,10 @@ private fun phase(phase: DuplicatePhase): Phase = when (phase) {
 }
 
 private fun round(r: RoundResult): Round =
-  Round(r.number, master = masterPlay(r), mine = RoundPlay(r.myText, r.myScore, r.myBingo), hit = r.hit)
+  Round(r.number, master = masterPlay(r), mine = minePlay(r), hit = r.hit)
+
+private fun minePlay(r: RoundResult): RoundPlay =
+  if (r.assumed.invalid) RoundPlay(mainWord(r.assumed.text), r.myScore, struck = true) else RoundPlay(r.myText, r.myScore, r.myBingo)
 
 private fun assumedRound(r: RoundResult): Round =
   Round(r.number, master = masterPlay(r), mine = RoundPlay(r.assumed.text, r.assumed.score, r.assumed.bingo), hit = r.assumed.hit)

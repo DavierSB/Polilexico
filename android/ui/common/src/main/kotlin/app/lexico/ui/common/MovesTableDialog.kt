@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,10 +50,11 @@ fun <T> MovesTableDialog(
 fun moveNumberWidth(): Dp = with(LocalDensity.current) { 18.sp.toDp() }
 
 @Composable
-fun MoveText(text: String, modifier: Modifier = Modifier, bingo: Boolean = false) {
+fun MoveText(text: String, modifier: Modifier = Modifier, bingo: Boolean = false, struck: Boolean = false) {
   Text(
     text, modifier.lookUpOnLongPress(text), color = if (bingo) MaterialTheme.colorScheme.primary else Color.Unspecified,
     fontFamily = FontFamily.Monospace, fontWeight = if (bingo) FontWeight.Bold else null, maxLines = 1, softWrap = false,
+    textDecoration = if (struck) TextDecoration.LineThrough else null,
     autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
   )
 }

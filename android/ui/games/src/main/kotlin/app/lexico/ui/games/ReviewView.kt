@@ -37,7 +37,7 @@ data class ReviewTurnView(
 
 data class MarkView(val who: String, val move: RankedMove, val rank: Int?)
 
-data class PlayedMove(val text: String, val points: Int, val total: Int)
+data class PlayedMove(val text: String, val points: Int, val total: Int, val struck: Boolean = false, val hit: Boolean = false)
 
 data class MovesRow(val turn: Int, val left: PlayedMove?, val right: PlayedMove?)
 
