@@ -6,6 +6,7 @@ import (
 
 	"github.com/domino14/macondo/ai/bot"
 	"github.com/domino14/macondo/game"
+	pb "github.com/domino14/macondo/gen/api/proto/macondo"
 	"github.com/domino14/macondo/move"
 
 	"lexico/engine/internal/core"
@@ -94,4 +95,11 @@ func newGame(g *game.Game, log *gameLog) (*Game, error) {
 func seatMaster(g *game.Game) {
 	g.ThrowRacksInFor(1 - masterIdx)
 	g.SetPlayerOnTurn(masterIdx)
+	keepPlaying(g)
+}
+
+func keepPlaying(g *game.Game) {
+	if g.Playing() == pb.PlayState_WAITING_FOR_FINAL_PASS {
+		g.SetPlaying(pb.PlayState_PLAYING)
+	}
 }

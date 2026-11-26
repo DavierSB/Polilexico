@@ -81,6 +81,7 @@ class GameView {
   show(raw) {
     const state = this.seen(raw);
     const first = !this.state;
+    const before = this.state?.moves.length ?? 0;
     const moved = this.state?.moves.length !== state.moves.length;
     const claimed = !first && this.state.claim?.seq !== state.claim?.seq;
     const turnChanged = moved || claimed || this.state?.result !== state.result || this.state?.claimable !== state.claimable;
@@ -95,17 +96,21 @@ class GameView {
     if ((moved || claimed) && !first) this.placer.clear();
     if (kept) this.placer.restore(kept);
     this.renderAll();
-    if (moved && this.freshMove(first)) this.announceMove(first);
+    if (moved && this.freshMove(first)) this.announceMove(first, before);
     if (claimed && state.claim && !this.options.watching) claimDialog(state.claim, this.names().opponent);
     if (state.result && !this.ended) this.end();
   }
 
-  announceMove(first) {
+  announceMove(first, before) {
     this.animateMove();
-    const last = this.state.moves.at(-1);
     const unseen = !first || this.options.memory;
-    if (last?.kind === "invalid" && unseen && !this.options.watching) invalidDialog(last);
-    if (!first) this.banner(last);
+    if (unseen && !this.options.watching) this.announceInvalid(first ? this.state.moves.length - 1 : before);
+    if (!first) this.banner(this.state.moves.at(-1));
+  }
+
+  announceInvalid(from) {
+    const invalid = this.state.moves.slice(from).findLast((m) => m.kind === "invalid");
+    if (invalid) invalidDialog(invalid);
   }
 
   banner(last) {
