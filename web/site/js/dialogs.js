@@ -1,5 +1,5 @@
 import { h, append } from "./dom.js";
-import { THEMES, choose, chooseLight, swatches, theme } from "./theme.js";
+import { LOOKS, THEMES, choose, chooseLook, swatches, theme } from "./theme.js";
 
 const layer = () => document.getElementById("layer");
 
@@ -50,10 +50,19 @@ export function toast(text, ms = 3500) {
 export function themeDialog() {
   openDialog((close) => [
     h("h2", {}, "Tema"),
-    h("div.stack", {}, THEMES.map((name) => themeChoice(name, close))),
-    lightSwitch(),
+    themeBody(close),
     actions(h("button.text-btn", { onclick: close }, "Cerrar")),
   ]);
+}
+
+function themeBody(close) {
+  const body = h("div");
+  const render = () => body.replaceChildren(
+    h("div.stack", {}, THEMES.map((name) => themeChoice(name, close))),
+    h("div.segmented", { role: "radiogroup" }, Object.entries(LOOKS).map(([look, label]) => lookButton(look, label, render))),
+  );
+  render();
+  return body;
 }
 
 function themeChoice(name, close) {
@@ -65,9 +74,9 @@ function themeChoice(name, close) {
   );
 }
 
-function lightSwitch() {
-  return h("label.row.theme-choice", {},
-    h("span.grow", {}, "Tablero claro"),
-    h("input.switch", { type: "checkbox", checked: theme().light, onchange: (e) => chooseLight(e.target.checked) }),
-  );
+function lookButton(look, label, render) {
+  const selected = theme().look === look;
+  return h("button.segment" + (selected ? ".selected" : ""), {
+    role: "radio", "aria-checked": String(selected), onclick: () => (chooseLook(look), render()),
+  }, label);
 }

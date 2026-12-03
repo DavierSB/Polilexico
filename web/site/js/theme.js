@@ -52,6 +52,8 @@ const BOARDS = {
   },
 };
 
+const GREEN = board("#0C4128", "#1F7A4C", "#62B5DE", "#1C6DB5", "#E9849C", "#D7262E", "#FFFFFF", "#F4EBD3", "#1B1B1B", "#D7262E", "#FFD666", "#CDEBD6", "#FFD666", "#0C2A1A", "#FFD666", "#FF5A5A", "#A9CDB4");
+
 function board(lines, square, dl, tl, dw, tw, bonusText, tile, letter, blank, latest, pending, arrow, arrowInk, scoreInk, highScoreInk, coords) {
   return {
     "b-lines": lines, "b-square": square, "b-dl": dl, "b-tl": tl, "b-dw": dw, "b-tw": tw, "b-center": dw,
@@ -65,7 +67,9 @@ export const THEMES = Object.keys(PALETTES);
 
 export const LABELS = NUMBER_LABELS;
 
-let current = { name: THEMES[Math.floor(Math.random() * THEMES.length)], light: load("lightBoard", false) };
+export const LOOKS = { dark: "Oscuro", light: "Claro", green: "Verde" };
+
+let current = { name: THEMES[Math.floor(Math.random() * THEMES.length)], look: savedLook() };
 let override = null;
 
 export function theme() {
@@ -78,10 +82,20 @@ export function choose(name) {
   apply();
 }
 
-export function chooseLight(light) {
-  current = { ...current, light };
-  save("lightBoard", light);
+export function chooseLook(look) {
+  current = { ...current, look };
+  save("boardLook", look);
   apply();
+}
+
+function savedLook() {
+  const look = load("boardLook", null);
+  if (LOOKS[look]) return look;
+  return load("lightBoard", false) ? "light" : "dark";
+}
+
+function boardOf(name) {
+  return current.look === "green" ? GREEN : BOARDS[name][current.look];
 }
 
 export function overrideWith(name) {
@@ -90,13 +104,13 @@ export function overrideWith(name) {
 }
 
 export function swatches(name) {
-  const look = BOARDS[name][current.light ? "light" : "dark"];
+  const look = boardOf(name);
   return [PALETTES[name].primary, look["b-tile"], look["b-tw"]];
 }
 
 export function apply() {
   const name = PALETTES[override] ? override : PALETTES[current.name] ? current.name : "Polimita";
-  const vars = { ...PALETTES[name], ...BOARDS[name][current.light ? "light" : "dark"] };
+  const vars = { ...PALETTES[name], ...boardOf(name) };
   const root = document.documentElement.style;
   Object.entries(vars).forEach(([k, v]) => root.setProperty("--" + k, v));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", vars.bg);

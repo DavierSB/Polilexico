@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,12 +32,15 @@ import app.lexico.ui.common.NightColors
 import app.lexico.ui.common.PolimitaColors
 import app.lexico.ui.common.SkyColors
 
-@Immutable
-data class BoardLook(val light: Boolean = false)
+enum class BoardLook(val label: String) { DARK("Oscuro"), LIGHT("Claro"), GREEN("Verde") }
 
 @Immutable
 data class AppTheme(val name: String, val colors: ColorScheme, val dark: BoardStyle, val light: BoardStyle) {
-  fun board(look: BoardLook): BoardStyle = if (look.light) light else dark
+  fun board(look: BoardLook): BoardStyle = when (look) {
+    BoardLook.DARK -> dark
+    BoardLook.LIGHT -> light
+    BoardLook.GREEN -> BoardStyles.Green
+  }
 }
 
 object AppThemes {
@@ -65,21 +70,26 @@ fun ThemeDialog(
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppThemes.ALL.forEach { ThemeChoice(it, look, selected = it == current) { choose(it); close() } }
-        LookSwitch("Tablero claro", look.light) { chooseLook(look.copy(light = it)) }
+        LookPicker(look, chooseLook)
       }
     },
   )
 }
 
 @Composable
-private fun LookSwitch(label: String, on: Boolean, toggle: (Boolean) -> Unit) {
-  Row(
-    Modifier.fillMaxWidth().padding(top = 8.dp).toggleable(on, role = Role.Switch, onValueChange = toggle),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(label, Modifier.weight(1f))
-    Switch(checked = on, onCheckedChange = null)
+private fun LookPicker(look: BoardLook, chooseLook: (BoardLook) -> Unit) {
+  SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    BoardLook.entries.forEach { LookButton(it, it == look) { chooseLook(it) } }
   }
+}
+
+@Composable
+private fun SingleChoiceSegmentedButtonRowScope.LookButton(look: BoardLook, selected: Boolean, choose: () -> Unit) {
+  SegmentedButton(
+    selected = selected,
+    onClick = choose,
+    shape = SegmentedButtonDefaults.itemShape(look.ordinal, BoardLook.entries.size),
+  ) { Text(look.label) }
 }
 
 @Composable

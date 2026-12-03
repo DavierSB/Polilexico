@@ -18,7 +18,7 @@ class Settings(ctx: Context) {
   var theme: AppTheme by mutableStateOf(AppThemes.ALL.random())
     private set
 
-  var lightBoard: Boolean by mutableStateOf(prefs.getBoolean(LIGHT_BOARD_KEY, false))
+  var boardLook: BoardLook by mutableStateOf(savedLook())
     private set
 
   var liveScore: Boolean by mutableStateOf(prefs.getBoolean(LIVE_SCORE_KEY, true))
@@ -42,15 +42,13 @@ class Settings(ctx: Context) {
   var statsSince: Long by mutableLongStateOf(prefs.getLong(STATS_SINCE_KEY, 0L))
     private set
 
-  val boardLook: BoardLook get() = BoardLook(lightBoard)
-
   fun chooseTheme(chosen: AppTheme) {
     theme = chosen
   }
 
-  fun useLightBoard(on: Boolean) {
-    lightBoard = on
-    prefs.edit { putBoolean(LIGHT_BOARD_KEY, on) }
+  fun useBoardLook(look: BoardLook) {
+    boardLook = look
+    prefs.edit { putString(BOARD_LOOK_KEY, look.name) }
   }
 
   fun showLiveScore(on: Boolean) {
@@ -94,7 +92,16 @@ class Settings(ctx: Context) {
     prefs.edit { putLong(STATS_SINCE_KEY, statsSince) }
   }
 
+  private fun savedLook(): BoardLook {
+    val saved = prefs.getString(BOARD_LOOK_KEY, null)
+    return BoardLook.entries.find { it.name == saved } ?: legacyLook()
+  }
+
+  private fun legacyLook(): BoardLook =
+    if (prefs.getBoolean(LIGHT_BOARD_KEY, false)) BoardLook.LIGHT else BoardLook.DARK
+
   private companion object {
+    const val BOARD_LOOK_KEY = "boardLook"
     const val LIGHT_BOARD_KEY = "lightBoard"
     const val LIVE_SCORE_KEY = "liveScore"
     const val SHOW_UNSEEN_KEY = "showUnseen"

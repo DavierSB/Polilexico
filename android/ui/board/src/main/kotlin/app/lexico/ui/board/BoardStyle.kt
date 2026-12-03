@@ -202,6 +202,29 @@ object BoardStyles {
     tray = Color(0xFFDCD8CC),
   )
 
+  val Green = BoardStyle(
+    name = "Verde",
+    lines = Color(0xFF0C4128),
+    square = Color(0xFF1F7A4C),
+    doubleLetter = Color(0xFF62B5DE),
+    tripleLetter = Color(0xFF1C6DB5),
+    doubleWord = Color(0xFFE9849C),
+    tripleWord = Color(0xFFD7262E),
+    bonusText = Color(0xFFFFFFFF),
+    labels = BoardStyle.NUMBER_LABELS,
+    tile = Color(0xFFF4EBD3),
+    letter = Color(0xFF1B1B1B),
+    blank = Color(0xFFD7262E),
+    latest = Color(0xFFFFD666),
+    pending = Color(0xFFCDEBD6),
+    arrow = Color(0xFFFFD666),
+    arrowInk = Color(0xFF0C2A1A),
+    scoreInk = Color(0xFFFFD666),
+    highScoreInk = Color(0xFFFF5A5A),
+    rounding = 0.18f,
+    coordinates = Color(0xFFA9CDB4),
+  )
+
   val Isc = BoardStyle(
     name = "ISC",
     lines = Color(0xFF9E9E8E),
@@ -303,7 +326,7 @@ object BoardStyles {
     rounding = 0.08f,
   )
 
-  val ALL = listOf(Polimita, PolimitaLight, Leaf, LeafLight, Sky, SkyLight, Night, NightLight, Isc, Classic, Paper)
+  val ALL = listOf(Polimita, PolimitaLight, Leaf, LeafLight, Sky, SkyLight, Night, NightLight, Green, Isc, Classic, Paper)
 
   fun byName(name: String?): BoardStyle = ALL.find { it.name == name } ?: Polimita
 
