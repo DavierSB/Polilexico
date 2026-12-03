@@ -110,9 +110,7 @@
 
 .rack-tile.used { background: var(--c3); color: var(--outline); box-shadow: none; cursor: default; }
 
-.rack-tile.selected { transform: translateY(-8%); outline: 3px solid var(--b-arrow); }
-
-.rack-tile.marked { transform: translateY(-10%); background: var(--b-pending); }
+.rack-tile.selected, .rack-tile.marked { background: var(--b-pending); outline: 2px solid var(--primary); outline-offset: -2px; }
 
 .rack-tile.dragging { opacity: .35; }
 
