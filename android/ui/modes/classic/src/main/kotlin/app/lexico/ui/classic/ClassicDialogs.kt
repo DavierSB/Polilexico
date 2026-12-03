@@ -13,6 +13,11 @@ import app.lexico.ui.board.TilePlacer
 import app.lexico.ui.common.BagDialog
 import app.lexico.ui.common.ConfirmDialog
 import app.lexico.ui.common.ResignDialog
+import kotlinx.coroutines.delay
+
+private const val END_PAUSE_MS = 1500L
+private const val LANDING_GAP_MS = 160L
+private const val LANDING_DROP_MS = 300L
 
 @Composable
 internal fun rememberClassicDialogs(view: ClassicView): ClassicDialogs {
@@ -20,12 +25,25 @@ internal fun rememberClassicDialogs(view: ClassicView): ClassicDialogs {
   var wasOver: Boolean? by remember { mutableStateOf(null) }
   val end = view.end
   LaunchedEffect(end != null) {
-    if (wasOver == false && end != null) dialogs.announce(end)
+    val fresh = wasOver == false
     wasOver = end != null
+    if (fresh && end != null) {
+      delay(endPauseMs(view, end))
+      dialogs.announce(end)
+    }
   }
   WatchInvalid(view, dialogs)
   WatchClaim(view, dialogs)
   return dialogs
+}
+
+private fun endPauseMs(view: ClassicView, end: GameEnd): Long =
+  if (end.ending == null) 0 else END_PAUSE_MS + landingMs(view)
+
+private fun landingMs(view: ClassicView): Long {
+  val tiles = view.board.latest.size
+  if (tiles == 0 || view.moves.lastOrNull()?.side != Side.OPPONENT) return 0
+  return (tiles - 1) * LANDING_GAP_MS + LANDING_DROP_MS
 }
 
 @Composable

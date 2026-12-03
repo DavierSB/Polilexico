@@ -24,6 +24,7 @@ import { claimDialog } from "./claim.js";
 import { BagOutPopup } from "./bagOut.js";
 
 const BANNER_MS = 2200;
+const END_PAUSE_MS = 1500;
 const RESIGN_TEXT = "¿Abandonar la partida? Se borra de partidas en curso y cuenta como abandonada en tus estadísticas.";
 
 export function gameView(session, options) {
@@ -76,6 +77,7 @@ class GameView {
     this.unsubscribe();
     this.unbindKeys();
     this.bagOut.close();
+    clearTimeout(this.endTimer);
   }
 
   show(raw) {
@@ -96,16 +98,17 @@ class GameView {
     if ((moved || claimed) && !first) this.placer.clear();
     if (kept) this.placer.restore(kept);
     this.renderAll();
-    if (moved && this.freshMove(first)) this.announceMove(first, before);
+    const landing = moved && this.freshMove(first) ? this.announceMove(first, before) : null;
     if (claimed && state.claim && !this.options.watching) claimDialog(state.claim, this.names().opponent);
-    if (state.result && !this.ended) this.end();
+    if (state.result && !this.ended) this.end(landing === null ? 0 : landing + END_PAUSE_MS);
   }
 
   announceMove(first, before) {
-    this.animateMove();
+    const landing = this.animateMove();
     const unseen = !first || this.options.memory;
     if (unseen && !this.options.watching) this.announceInvalid(first ? this.state.moves.length - 1 : before);
     if (!first) this.banner(this.state.moves.at(-1));
+    return landing;
   }
 
   announceInvalid(from) {
@@ -131,9 +134,10 @@ class GameView {
   animateMove() {
     const last = this.state.moves.at(-1);
     const squares = [...this.state.latest];
-    if (!last || !squares.length) return;
+    if (!last || !squares.length) return 0;
     const delay = last.byMe ? 0 : landTiles(this.board, squares);
     floatScore(this.board, this.state.cells, squares, last.score, delay);
+    return delay;
   }
 
   keptPlacement() {
@@ -374,8 +378,10 @@ class GameView {
     if (target.rack) this.placer.take(from);
   }
 
-  end() {
+  end(waitMs) {
     this.ended = true;
-    this.options.onEnd?.(this.state, this.names());
+    const announce = () => this.options.onEnd?.(this.state, this.names());
+    if (waitMs) this.endTimer = setTimeout(announce, waitMs);
+    else announce();
   }
 }
