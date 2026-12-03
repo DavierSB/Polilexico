@@ -21,12 +21,13 @@ private class EndButton(val label: String, val filled: Boolean, val onClick: () 
 @Composable
 fun EndButtons(
   onAnalyze: () -> Unit, onMenu: () -> Unit, onAnalyzeEndgame: (() -> Unit)? = null, onExport: (() -> Unit)? = null,
-  words: List<WordSection> = emptyList(), onSpread: (() -> Unit)? = null,
+  words: List<WordSection> = emptyList(), onSpread: (() -> Unit)? = null, onRetry: (() -> Unit)? = null,
 ) {
   var listing by remember { mutableStateOf(false) }
   val buttons = listOfNotNull(
     EndButton("Analizar", true, onAnalyze),
     onAnalyzeEndgame?.let { EndButton("Analizar final", true, it) },
+    onRetry?.let { EndButton("Reintentar", true, it) },
     EndButton("Palabras", false) { listing = true }.takeIf { words.isNotEmpty() },
     onExport?.let { EndButton("Exportar", false, it) },
     onSpread?.let { EndButton("Ventaja", false, it) },

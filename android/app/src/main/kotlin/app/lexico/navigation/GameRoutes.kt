@@ -76,6 +76,13 @@ internal fun EndgameRoute(screen: Screen.Endgame, lexico: Lexico, nav: Navigator
 }
 
 @Composable
+internal fun EndgameRetryRoute(screen: Screen.EndgameRetry, lexico: Lexico, nav: Navigator, themes: ThemeState) {
+  WhenReady(rememberCreated(screen) { lexico.retryEndgame(screen.from) }, "Preparando el final…") {
+    ClassicPlay(it, nav, themes, lexico.finishedGames)
+  }
+}
+
+@Composable
 internal fun DuplicateRoute(screen: Screen.Duplicate, lexico: Lexico, nav: Navigator, themes: ThemeState) {
   WhenReady(rememberCreated(screen) { lexico.newDuplicate(screen.config.toSetup()) }, "Preparando la partida…") {
     DuplicatePlay(it, nav, themes, lexico.duplicateRecords, lexico.finishedGames)
@@ -124,12 +131,14 @@ internal fun ClassicPlay(
   val scope = rememberCoroutineScope()
   var exporting by remember { mutableStateOf<String?>(null) }
   val controller = remember(game) {
-    ClassicController(game, scope, nav::back, { exporting = it }) { path, atEndgame -> nav.replace(Screen.Review(path, atEndgame)) }
+    ClassicController(game, scope, nav::back, { exporting = it }, { nav.replace(Screen.EndgameRetry(game)) }) { path, atEndgame ->
+      nav.replace(Screen.Review(path, atEndgame))
+    }
   }
   val state by game.state.collectAsState()
   LookupOnlyWhenOver(state.result != null) {
     val view = classicView(state, game.opponent, controller.notice, game.host, handOff && game.host != null)
-      .copy(status = wifiNotice, pausable = pausable, watchers = watchers)
+      .copy(status = wifiNotice, pausable = pausable, watchers = watchers, retryable = game.retryable)
     ClassicScreen(view, themes.board, controller, { themes.picking = true }, onAdjourn)
   }
   exporting?.let { GameExport(it, finished, themes.board) { exporting = null } }

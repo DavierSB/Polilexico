@@ -25,7 +25,12 @@ export async function startEndgame(setup) {
   await whenReady();
   const e = setup.endgame;
   const match = await call("endgameNew", e.minBag, e.maxBag, e.minLead, e.maxLead, e.q, setup.timeMs, setup.overtimeMs, setup.single);
-  return adopt(new Session(match, { setup, id: newSaveId(), mode: "endgame" }));
+  return adopt(new Session(match, { setup, id: newSaveId(), mode: "endgame", retryable: true }));
+}
+
+export async function retryEndgame(session) {
+  const match = await call("endgameRetry", session.match);
+  return adopt(new Session(match, { setup: session.setup, id: newSaveId(), mode: "endgame", retryable: true }));
 }
 
 export function startAgain(setup) {
@@ -39,7 +44,9 @@ export async function openSaved(id) {
   if (!saved) return null;
   await whenReady();
   const match = await call("classicLoad", saved.text).catch(() => null);
-  return match ? adopt(new Session(match, saved)) : null;
+  if (!match) return null;
+  const retryable = saved.mode === "endgame" && await call("endgameCanRetry", match).catch(() => false);
+  return adopt(new Session(match, { ...saved, retryable }));
 }
 
 function adopt(session) {
@@ -49,8 +56,9 @@ function adopt(session) {
 }
 
 export class Session {
-  constructor(match, { setup = {}, id, mode }) {
+  constructor(match, { setup = {}, id, mode, retryable = false }) {
     this.match = match;
+    this.retryable = retryable;
     this.setup = setup ?? {};
     this.id = id;
     this.mode = mode;

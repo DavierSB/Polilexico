@@ -21,15 +21,16 @@ export function resultPanel(state, names, who, tools) {
   return h("div.stack.result-panel", {},
     h("b.result-title", {}, `${resultTitle(state, names, who)}   ${state.myScore} – ${state.opponentScore}`),
     h("div.end-buttons", {},
-      endButtons({ recorded: tools.recorded, endgame: state.bag === 0, words: playedWords(state, names), picture: picture(state, names), spread: () => spreadDialog(classicSpread(state, names)), menu: tools.menu }),
+      endButtons({ recorded: tools.recorded, endgame: state.bag === 0, retry: tools.retry, words: playedWords(state, names), picture: picture(state, names), spread: () => spreadDialog(classicSpread(state, names)), menu: tools.menu }),
     ),
   );
 }
 
-export function endButtons({ recorded, endgame = false, words = [], picture = null, spread = null, menu }) {
+export function endButtons({ recorded, endgame = false, retry = null, words = [], picture = null, spread = null, menu }) {
   return [
     h("button.btn.small", { onclick: () => withRecord(recorded, (id) => go("partida-revision/" + id)) }, "Analizar"),
     endgame ? h("button.btn.small", { onclick: () => withRecord(recorded, (id) => go(`partida-revision/${id}/final`)) }, "Analizar final") : null,
+    retry ? h("button.btn.small", { onclick: retry }, "Reintentar") : null,
     words.some((s) => s.words.length) ? h("button.btn.small.outlined", { onclick: () => wordsDialog(words) }, "Palabras") : null,
     h("button.btn.small.outlined", { onclick: () => withRecord(recorded, async (id) => exportDialog(picture, await getRecord(id))) }, "Exportar"),
     spread ? h("button.btn.small.outlined", { onclick: spread }, "Ventaja") : null,
@@ -85,6 +86,7 @@ function openResult(state, names, who, tools) {
     h("div.stack.result-buttons", {},
       h("button.btn.block", { onclick: () => (close(), withRecord(tools.recorded, (id) => go("partida-revision/" + id))) }, "Analizar partida"),
       state.bag === 0 ? h("button.btn.block", { onclick: () => (close(), withRecord(tools.recorded, (id) => go(`partida-revision/${id}/final`))) }, "Analizar final") : null,
+      tools.retry ? h("button.btn.block", { onclick: () => (close(), tools.retry()) }, "Reintentar") : null,
       h("div.row.two-buttons", {},
         words.some((s) => s.words.length) ? h("button.btn.outlined.grow", { onclick: () => wordsDialog(words) }, "Palabras") : null,
         h("button.btn.outlined.grow", { onclick: () => (close(), withRecord(tools.recorded, async (id) => exportDialog(picture(state, names), await getRecord(id)))) }, "Exportar")),

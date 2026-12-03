@@ -80,6 +80,7 @@ data class ClassicView(
   val claimWord: String? = null,
   val finalPass: Boolean = false,
   val claim: ClaimVerdict? = null,
+  val retryable: Boolean = false,
 ) {
   val canArrange: Boolean get() = end == null && !watching
   val latestScore: Int? get() = moves.lastOrNull { it.type == MoveType.PLACEMENT }?.points
@@ -95,6 +96,7 @@ interface ClassicActions {
   fun analyze()
   fun analyzeEndgame()
   fun export()
+  fun retry() {}
   fun pause()
   fun resume()
 }

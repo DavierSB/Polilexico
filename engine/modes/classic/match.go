@@ -27,6 +27,7 @@ type Match struct {
 	thinking bool
 	mirror   bool
 	botError string
+	start    string
 }
 
 func NewMatch(botName string, starter int, timeMs, overtimeMs int64, invalidLosesTurn bool, l events.Listener) (*Match, error) {

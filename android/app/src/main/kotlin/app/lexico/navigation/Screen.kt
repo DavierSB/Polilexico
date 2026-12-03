@@ -1,5 +1,6 @@
 package app.lexico.navigation
 
+import app.lexico.game.modes.classic.ClassicGame
 import app.lexico.game.race.RaceGame
 import app.lexico.game.race.RaceSetup
 import app.lexico.game.storage.Mode
@@ -27,6 +28,7 @@ sealed interface Screen {
   data class DuplicateWifiJoin(val name: String) : Screen
   data object NewEndgame : Screen
   data class Endgame(val config: EndgameConfig) : Screen
+  data class EndgameRetry(val from: ClassicGame) : Screen
   data class EndgameWifiHost(val config: EndgameConfig, val name: String) : Screen
   data class EndgameWifiJoin(val name: String) : Screen
   data class RaceHost(val setup: RaceSetup, val name: String) : Screen
@@ -64,7 +66,7 @@ sealed interface Screen {
   data object OnlineProfile : Screen
   data object OnlinePlay : Screen
 
-  val isGame: Boolean get() = this is Classic || this is WifiHost || this is WifiJoin || this is DuplicateWifiHost || this is DuplicateWifiJoin || this is Endgame ||
+  val isGame: Boolean get() = this is Classic || this is WifiHost || this is WifiJoin || this is DuplicateWifiHost || this is DuplicateWifiJoin || this is Endgame || this is EndgameRetry ||
     this is EndgameWifiHost || this is EndgameWifiJoin || this is RaceHost || this is RaceJoin || this is Duplicate || this is Recall || this is Sprint || this is Anagram || this is Continue || this is OnlinePlay
 
   val hasBoard: Boolean get() = isGame || this is Analyzer || this is PositionReview || this is Review

@@ -18,6 +18,7 @@ class ClassicController(
   scope: CoroutineScope,
   onExit: () -> Unit,
   private val onExport: (recordPath: String) -> Unit,
+  private val onRetry: () -> Unit,
   private val onReview: (recordPath: String, atEndgame: Boolean) -> Unit,
 ) : GameController(game, scope, onExit), ClassicActions {
   override fun play(placement: Placement) = act { game.play(placement) }
@@ -33,6 +34,8 @@ class ClassicController(
   override fun analyzeEndgame() = review(game.state.value.result?.recordPath) { onReview(it, true) }
 
   override fun export() = review(game.state.value.result?.recordPath, onExport)
+
+  override fun retry() = onRetry()
 }
 
 fun EndgameConfig.toSetup(): EndgameSetup = EndgameSetup(

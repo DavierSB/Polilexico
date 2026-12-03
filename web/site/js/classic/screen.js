@@ -2,8 +2,9 @@ import { h, replace } from "../dom.js";
 import { go } from "../router.js";
 import { overrideWith } from "../theme.js";
 import { engineLoading } from "../parts.js";
+import { toast } from "../dialogs.js";
 import { bot, botPhoto } from "./bots.js";
-import { currentSession, openSaved } from "./session.js";
+import { currentSession, openSaved, retryEndgame } from "./session.js";
 import { gameView } from "./view.js";
 import { announceEnd, resultPanel } from "./ending.js";
 
@@ -43,11 +44,16 @@ async function open(holder, id, shown) {
     thinkingText: players ? null : "pensando…",
     exit: () => go(""),
     resign: () => (session.resign(), go("")),
-    onEnd: (state, names) => announceEnd(state, names, { local: !!players }, { recorded: () => session.recorded }),
-    endPanel: (state, names) => resultPanel(state, names, { local: !!players }, { recorded: () => session.recorded, menu: () => go("") }),
+    onEnd: (state, names) => announceEnd(state, names, { local: !!players }, { recorded: () => session.recorded, retry: retryOf(session) }),
+    endPanel: (state, names) => resultPanel(state, names, { local: !!players }, { recorded: () => session.recorded, menu: () => go(""), retry: retryOf(session) }),
   });
   shown.view = view;
   holder.replaceWith(view.el);
+}
+
+function retryOf(session) {
+  if (!session.retryable) return null;
+  return () => retryEndgame(session).then((next) => go("partida/" + next.id, true), (e) => toast(e.message));
 }
 
 async function waitFor(holder, promise) {

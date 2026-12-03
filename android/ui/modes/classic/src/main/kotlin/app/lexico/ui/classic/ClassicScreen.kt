@@ -90,6 +90,7 @@ private fun Controls(view: ClassicView, c: TilePlacer, actions: ClassicActions, 
   val end = view.end
   if (end != null) return ResultPanel(
     view, end, onAnalyze = actions::analyze, onAnalyzeEndgame = actions::analyzeEndgame, onExport = actions::export, onMenu = actions::exit,
+    onRetry = actions::retry,
   )
   ActionButtons(
     c, TurnState(myTurn = view.turn == Side.ME, bag = view.bag, claimWord = view.claimWord, finalPass = view.finalPass),

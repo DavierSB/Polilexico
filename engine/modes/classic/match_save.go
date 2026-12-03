@@ -14,6 +14,7 @@ type savedMatch struct {
 	OvertimeMs   int64
 	HumanSpentMs int64
 	BotSpentMs   int64
+	Start        string `json:",omitempty"`
 }
 
 func (m *Match) Save() (string, error) {
@@ -37,6 +38,7 @@ func LoadMatch(text string, l events.Listener) (*Match, error) {
 	}
 	clock := timing.Real()
 	m := startMatch(g, s.clockPair(clock), clock, l, true)
+	m.start = s.Start
 	return m, nil
 }
 
@@ -73,7 +75,7 @@ func (s savedGame) progress() *Progress {
 }
 
 func (m *Match) saved(game string) savedMatch {
-	s := savedMatch{Game: game}
+	s := savedMatch{Game: game, Start: m.start}
 	if p := m.clocks; p != nil {
 		s.TimeMs, s.OvertimeMs = p.time.Milliseconds(), p.overtime.Milliseconds()
 		s.HumanSpentMs, s.BotSpentMs = p.human.Spent().Milliseconds(), p.bot.Spent().Milliseconds()

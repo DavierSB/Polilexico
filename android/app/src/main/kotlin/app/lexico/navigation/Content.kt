@@ -45,6 +45,7 @@ private fun GameScreens(screen: Screen, lexico: Lexico, nav: Navigator, themes: 
     is Screen.DuplicateWifiHost -> DuplicateHostRoute(screen, nav, themes)
     is Screen.DuplicateWifiJoin -> DuplicateJoinRoute(screen, nav, themes)
     is Screen.Endgame -> EndgameRoute(screen, lexico, nav, themes)
+    is Screen.EndgameRetry -> EndgameRetryRoute(screen, lexico, nav, themes)
     is Screen.EndgameWifiHost -> EndgameHostRoute(screen, lexico, nav, themes)
     is Screen.EndgameWifiJoin -> EndgameJoinRoute(screen, lexico, nav, themes)
     is Screen.RaceHost -> RaceHostRoute(screen, lexico, nav, themes)

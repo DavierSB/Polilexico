@@ -19,12 +19,16 @@ import app.lexico.ui.common.WordSection
 @Composable
 fun ResultPanel(
   view: ClassicView, end: GameEnd, onAnalyze: () -> Unit, onAnalyzeEndgame: () -> Unit, onExport: () -> Unit, onMenu: () -> Unit,
+  onRetry: () -> Unit = {},
 ) {
   var charting by remember { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text("${resultTitle(view, end)}   ${view.myScore} – ${view.opponentScore}",
       style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    EndButtons(onAnalyze, onMenu, onAnalyzeEndgame.takeIf { view.bag == 0 }, onExport, playedWords(view)) { charting = true }
+    EndButtons(
+      onAnalyze, onMenu, onAnalyzeEndgame.takeIf { view.bag == 0 }, onExport, playedWords(view), { charting = true },
+      onRetry.takeIf { view.retryable },
+    )
   }
   if (charting) SpreadDialog(spread(view), close = { charting = false })
 }

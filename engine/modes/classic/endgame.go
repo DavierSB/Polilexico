@@ -43,7 +43,7 @@ func (s *EndgameSearch) Match(timeMs, overtimeMs int64, invalidLosesTurn bool, l
 	if err != nil {
 		return nil, err
 	}
-	return newMatch(g, timeMs, overtimeMs, invalidLosesTurn, l), nil
+	return rememberStart(newMatch(g, timeMs, overtimeMs, invalidLosesTurn, l))
 }
 
 func (s *EndgameSearch) LocalMatch(first, second string, starter int, timeMs, overtimeMs int64, invalidLosesTurn bool, l events.Listener) (*Match, error) {
@@ -51,7 +51,7 @@ func (s *EndgameSearch) LocalMatch(first, second string, starter int, timeMs, ov
 	if err != nil {
 		return nil, err
 	}
-	return newMatch(g, timeMs, overtimeMs, invalidLosesTurn, l), nil
+	return rememberStart(newMatch(g, timeMs, overtimeMs, invalidLosesTurn, l))
 }
 
 func (s *EndgameSearch) Find() (*Game, error) {

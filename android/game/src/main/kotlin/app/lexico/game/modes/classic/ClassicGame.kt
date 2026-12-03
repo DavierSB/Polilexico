@@ -49,6 +49,8 @@ class ClassicGame private constructor(
 
   val host: String? = match.game().takeIf { it.local() }?.host()
 
+  val retryable: Boolean = seat == Seat.SHARED && match.canRetry()
+
   suspend fun play(placement: Placement): String? = move(placement.toString())
 
   suspend fun exchange(tiles: List<String>): String? = move("cambiar " + rackText(tiles))
@@ -140,6 +142,9 @@ class ClassicGame private constructor(
         players.first, players.second, setup.starter.toLong(), setup.timeMs, setup.overtimeMs, setup.invalidLosesTurn, listener,
       )
     }
+
+    suspend fun retry(from: ClassicGame, id: String, saves: SavedGames, scope: CoroutineScope): ClassicGame =
+      open(id, Mode.ENDGAME, saves, scope) { from.match.retry(it) }
 
     suspend fun load(text: String, id: String, mode: Mode, saves: SavedGames, scope: CoroutineScope): ClassicGame =
       open(id, mode, saves, scope) { Classic.loadMatch(text, it) }

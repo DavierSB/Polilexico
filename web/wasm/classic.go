@@ -26,6 +26,8 @@ func registerClassic() {
 	handlers["classicView"] = classicView
 	handlers["classicClose"] = closeAny
 	handlers["endgameNew"] = endgameNew
+	handlers["endgameCanRetry"] = endgameCanRetry
+	handlers["endgameRetry"] = endgameRetry
 }
 
 func endgameNew(args []json.RawMessage) (any, error) {
@@ -33,6 +35,18 @@ func endgameNew(args []json.RawMessage) (any, error) {
 	return open(func(l *listener) (classicMatch, error) {
 		return search.Match(number(args, 5), number(args, 6), flag(args, 7), l)
 	})
+}
+
+func endgameCanRetry(args []json.RawMessage) (any, error) {
+	return act(args, func(m classicMatch) (any, error) { return m.CanRetry(), nil })
+}
+
+func endgameRetry(args []json.RawMessage) (any, error) {
+	from, err := find[classicMatch](args)
+	if err != nil {
+		return nil, err
+	}
+	return open(func(l *listener) (classicMatch, error) { return from.Retry(l) })
 }
 
 func classicNew(args []json.RawMessage) (any, error) {

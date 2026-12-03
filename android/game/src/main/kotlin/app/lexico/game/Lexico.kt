@@ -85,6 +85,8 @@ class Lexico(private val context: Context) {
 
   suspend fun newEndgame(setup: EndgameSetup): ClassicGame = ClassicGame.startEndgame(setup, newId(), savedGames, scope)
 
+  suspend fun retryEndgame(from: ClassicGame): ClassicGame = ClassicGame.retry(from, newId(), savedGames, scope)
+
   suspend fun newWifiEndgame(setup: EndgameSetup): ClassicGame = ClassicGame.startEndgameHost(setup, newId(), savedGames, scope)
 
   suspend fun newDuplicate(setup: DuplicateSetup): DuplicateGame = DuplicateGame.start(setup, newId(), savedGames, scope)

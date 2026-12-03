@@ -83,6 +83,7 @@ private fun ResultButtons(view: ClassicView, actions: ClassicActions, onWords: (
   Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Button(onClick = { close(); actions.analyze() }, Modifier.fillMaxWidth()) { Text("Analizar partida") }
     if (view.bag == 0) Button(onClick = { close(); actions.analyzeEndgame() }, Modifier.fillMaxWidth()) { Text("Analizar final") }
+    if (view.retryable) Button(onClick = { close(); actions.retry() }, Modifier.fillMaxWidth()) { Text("Reintentar") }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       if (words) OutlinedButton(onClick = onWords, Modifier.weight(1f)) { Text("Palabras") }
       OutlinedButton(onClick = { close(); actions.export() }, Modifier.weight(1f)) { Text("Exportar") }
