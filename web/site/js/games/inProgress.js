@@ -9,6 +9,7 @@ import { gameTitle, scoreText } from "./list.js";
 const FOLDERS = {
   classic: { title: "Clásicas en curso", back: "clasica", game: "partida/" },
   duplicate: { title: "Duplicadas en curso", back: "duplicada", game: "duplicada-partida/" },
+  endgame: { title: "Finales en curso", back: "finales", game: "partida/" },
 };
 const HOLD_MS = 500;
 const press = { timer: null, held: false };

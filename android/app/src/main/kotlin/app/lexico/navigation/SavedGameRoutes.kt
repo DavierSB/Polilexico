@@ -52,7 +52,11 @@ internal fun InProgressRoute(screen: Screen.InProgress, lexico: Lexico, nav: Nav
   )
 }
 
-private fun inProgressTitle(mode: Mode): String = if (mode == Mode.DUPLICATE) "Duplicadas en curso" else "Clásicas en curso"
+private fun inProgressTitle(mode: Mode): String = when (mode) {
+  Mode.CLASSIC -> "Clásicas en curso"
+  Mode.DUPLICATE -> "Duplicadas en curso"
+  Mode.ENDGAME -> "Finales en curso"
+}
 
 @Composable
 internal fun ContinueRoute(screen: Screen.Continue, lexico: Lexico, nav: Navigator, themes: ThemeState) {

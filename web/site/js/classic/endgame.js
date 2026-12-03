@@ -5,6 +5,7 @@ import { load, save } from "../store.js";
 import { openDialog, actions, toast } from "../dialogs.js";
 import { challengeSection, timeSection, rulesButton } from "./options.js";
 import { startEndgame } from "./session.js";
+import { savedButtons } from "../savedButtons.js";
 
 const RULES = [
   ["Tomarás el control de una partida Clásica en sus compases finales, para que intentes ganarla."],
@@ -47,7 +48,7 @@ function fields(form, redraw, gates) {
     ),
     challengeSection(form, redraw),
     timeSection(form, redraw),
-  ], [start]);
+  ], [start, savedButtons("endgame", gates, "Terminados")]);
 }
 
 function settingRow(text, highlight, open) {

@@ -72,7 +72,7 @@ private fun OtherScreens(
       rememberOnlineTab(Mode.CLASSIC, lexico, settings, nav), rememberSaved(Mode.CLASSIC, lexico, nav), nav::back, onStart = { nav.replace(Screen.Classic(it)) }, onHost = { config, name -> nav.replace(Screen.WifiHost(config, name)) },
     ) { nav.replace(Screen.WifiJoin(it)) }
     Screen.NewEndgame -> NewEndgameScreen(
-      nav::back, onStart = { nav.replace(Screen.Endgame(it)) }, onHost = { config, name -> nav.replace(Screen.EndgameWifiHost(config, name)) },
+      rememberSaved(Mode.ENDGAME, lexico, nav), nav::back, onStart = { nav.replace(Screen.Endgame(it)) }, onHost = { config, name -> nav.replace(Screen.EndgameWifiHost(config, name)) },
     ) { nav.replace(Screen.EndgameWifiJoin(it)) }
     Screen.NewDuplicate -> NewDuplicateScreen(
       rememberOnlineTab(Mode.DUPLICATE, lexico, settings, nav), rememberSaved(Mode.DUPLICATE, lexico, nav), nav::back, { lexico.duplicateRecords.best(it.toSetup()) }, onStart = { nav.replace(Screen.Duplicate(it)) },

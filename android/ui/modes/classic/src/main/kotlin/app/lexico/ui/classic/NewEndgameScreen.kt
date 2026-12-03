@@ -23,6 +23,8 @@ import app.lexico.ui.common.FitColumn
 import app.lexico.ui.common.Header
 import app.lexico.ui.common.RadioOption
 import app.lexico.ui.common.RulesButton
+import app.lexico.ui.common.SavedButtons
+import app.lexico.ui.common.SavedShortcuts
 import app.lexico.ui.common.SettingDialog
 import app.lexico.ui.common.SettingItem
 import app.lexico.ui.common.SettingsList
@@ -35,7 +37,7 @@ private const val MAX_BAG_LIMIT = 20
 private const val LEAD_STEP = 5
 
 @Composable
-fun NewEndgameScreen(onBack: () -> Unit, onStart: (EndgameConfig) -> Unit, onHost: (EndgameConfig, String) -> Unit, onJoin: (String) -> Unit) {
+fun NewEndgameScreen(saved: SavedShortcuts, onBack: () -> Unit, onStart: (EndgameConfig) -> Unit, onHost: (EndgameConfig, String) -> Unit, onJoin: (String) -> Unit) {
   val form = remember { EndgameForm() }
   val classic = form.classic
   var chosen by remember { mutableStateOf(false) }
@@ -43,7 +45,7 @@ fun NewEndgameScreen(onBack: () -> Unit, onStart: (EndgameConfig) -> Unit, onHos
   BackHandler(enabled = chosen) { chosen = false }
   val back = { chosen = false }
   when {
-    !chosen -> RivalStep(form, onBack, { rules = true }, { onStart(form.toConfig()) }) { chosen = true }
+    !chosen -> RivalStep(form, saved, onBack, { rules = true }, { onStart(form.toConfig()) }) { chosen = true }
     classic.wifi -> WifiStep(form, back, onHost = { onHost(form.toConfig(), classic.myName.trim()) }) { onJoin(classic.myName.trim()) }
     else -> SharedStep(form, back) { onStart(form.toConfig()) }
   }
@@ -51,12 +53,13 @@ fun NewEndgameScreen(onBack: () -> Unit, onStart: (EndgameConfig) -> Unit, onHos
 }
 
 @Composable
-private fun RivalStep(form: EndgameForm, onBack: () -> Unit, onRules: () -> Unit, onStart: () -> Unit, onChosen: () -> Unit) {
+private fun RivalStep(form: EndgameForm, saved: SavedShortcuts, onBack: () -> Unit, onRules: () -> Unit, onStart: () -> Unit, onChosen: () -> Unit) {
   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Header("Finales", onBack)
     RivalTabs(form.classic.human) { form.classic.human = it; form.classic.starter = 0 }
     RulesButton(onClick = onRules)
     if (form.classic.human) HumanRival(form, onChosen) else BotSettings(form, onStart)
+    SavedButtons(saved, finishedLabel = "Terminados")
   }
 }
 
