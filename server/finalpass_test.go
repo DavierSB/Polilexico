@@ -7,21 +7,23 @@ import (
 	"lexico/engine/modes/classic"
 )
 
-func TestSilenceAcceptsTheLastPlay(t *testing.T) {
+func TestSilenceClaimsTheLastPlay(t *testing.T) {
 	r := finalPassRoom(t, finalProtocol)
 	if ms := r.finalMsFor(r.seats[0]); ms <= 0 || ms > (finalPassDelay+finalPassWindow).Milliseconds() {
 		t.Fatalf("plazo %d ms", ms)
 	}
-	eventually(t, func() bool { return r.match.Game().Status().Over })
+	eventually(t, func() bool { return r.match.Game().LastClaim() != nil })
 }
 
-func TestAnOldClientGetsNoDeadline(t *testing.T) {
+func TestAnOldClientIsClaimedForToo(t *testing.T) {
 	r := finalPassRoom(t, finalProtocol-1)
-	time.Sleep(finalPassDelay + 2*finalPassWindow)
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.match.Game().Status().Over || r.finalMsFor(r.seats[0]) != 0 {
-		t.Fatal("aceptó sin popup")
+	eventually(t, func() bool { return r.match.Game().LastClaim() != nil })
+}
+
+func TestTheRivalClockStopsMeanwhile(t *testing.T) {
+	r := finalPassRoom(t, finalProtocol)
+	if c := r.match.Clocks(); c == nil || c.Running != "" {
+		t.Fatalf("relojes %+v", c)
 	}
 }
 
@@ -58,7 +60,7 @@ func finalPassRoom(t *testing.T, version int) *classicRoom {
 func botOutRoom(t *testing.T, srv *testServer, ana player) *classicRoom {
 	t.Helper()
 	r := &classicRoom{hub: srv.hub, seats: []*seat{{player: ana}, {player: player{ID: "bot"}}}}
-	m, err := classic.NewMatch("BasicBot", classic.StarterHuman, 0, 0, true, listener(r.changed))
+	m, err := classic.NewMatch("BasicBot", classic.StarterHuman, 25*60_000, 0, true, listener(r.changed))
 	if err != nil {
 		t.Fatal(err)
 	}

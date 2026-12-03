@@ -19,7 +19,7 @@ export function readSave(saved, guest, elapsedMs = 0, watching = false) {
   const racks = (history.lastKnownRacks ?? ["", ""]).map(rackTokens);
   const over = isOver(game, history);
   const humanToMove = !over && moves.length % 2 === human;
-  const clocks = clocksOf(match, humanToMove, over, elapsedMs);
+  const clocks = clocksOf(match, humanToMove, over || !!game.FinalPass, elapsedMs);
   const penalties = clocks ? [penalty(match, clocks.humanSpent), penalty(match, clocks.botSpent)] : [0, 0];
   const points = pointsOf(game, moves);
   const scores = [points[0] - penalties[0], points[1] - penalties[1]];
@@ -76,9 +76,9 @@ function pointsOf(game, moves) {
   return [totals[0] + game.Ending.HumanDelta, totals[1] + game.Ending.BotDelta];
 }
 
-function clocksOf(match, humanToMove, over, elapsedMs) {
+function clocksOf(match, humanToMove, stopped, elapsedMs) {
   if (!(match.TimeMs > 0)) return null;
-  const running = !over;
+  const running = !stopped;
   const humanSpent = match.HumanSpentMs + (running && humanToMove ? elapsedMs : 0);
   const botSpent = match.BotSpentMs + (running && !humanToMove ? elapsedMs : 0);
   const side = (spent) => [match.TimeMs - spent, Math.max(match.OvertimeMs + Math.min(match.TimeMs - spent, 0), 0)];

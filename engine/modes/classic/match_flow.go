@@ -8,10 +8,11 @@ import (
 func (m *Match) afterChange() {
 	status := m.game.Status()
 	running := !m.paused && !m.closed && !status.Over
-	ticking := running && m.personToMove(status) && !m.mirror
-	m.runClocks(running, status.HumanToMove)
+	timed := running && !m.game.FinalPass()
+	ticking := timed && m.personToMove(status) && !m.mirror
+	m.runClocks(timed, status.HumanToMove)
 	m.chargeTime()
-	m.schedulePenalty(running, status.HumanToMove)
+	m.schedulePenalty(timed, status.HumanToMove)
 	m.scheduleTimeout(ticking, status.HumanToMove)
 	m.scheduleMarks(ticking, status.HumanToMove)
 	m.noteEnding(status.Over)

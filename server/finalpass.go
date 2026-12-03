@@ -4,7 +4,7 @@ import "time"
 
 var (
 	finalPassDelay  = 3 * time.Second
-	finalPassWindow = 30 * time.Second
+	finalPassWindow = 20 * time.Second
 )
 
 type finalPass struct {
@@ -18,32 +18,39 @@ func (r *classicRoom) watchFinalPass() {
 		r.stopFinalPass()
 		return
 	}
-	if r.final.at.IsZero() && r.speaksFinalPass(r.seatToMove()) {
+	if r.final.at.IsZero() && r.awaitsFinalPass(r.seatToMove()) {
 		r.armFinalPass()
 	}
 }
 
-func (r *classicRoom) speaksFinalPass(s *seat) bool {
-	c := r.hub.clientOf(s.player.ID)
-	return c != nil && c.version >= finalProtocol
+func (r *classicRoom) awaitsFinalPass(s *seat) bool {
+	return !r.untimed || r.hub.clientOf(s.player.ID) != nil
 }
 
 func (r *classicRoom) armFinalPass() {
 	r.final.seq++
 	seq, wait := r.final.seq, finalPassDelay+finalPassWindow
 	r.final.at = time.Now().Add(wait)
-	r.final.timer = time.AfterFunc(wait, func() { r.acceptFinalPass(seq) })
+	r.final.timer = time.AfterFunc(wait, func() { r.claimFinalPlay(seq) })
 }
 
-func (r *classicRoom) acceptFinalPass(seq int) {
+func (r *classicRoom) claimFinalPlay(seq int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.match != nil && seq == r.final.seq && r.match.Game().FinalPass() {
 		s := r.seatToMove()
-		if _, err := r.match.Play("pasar"); err == nil {
+		if r.settleFinalPlay() == nil {
 			r.moved(s)
 		}
 	}
+}
+
+func (r *classicRoom) settleFinalPlay() error {
+	if _, err := r.match.Play("reclamar"); err == nil {
+		return nil
+	}
+	_, err := r.match.Play("pasar")
+	return err
 }
 
 func (r *classicRoom) stopFinalPass() {

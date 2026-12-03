@@ -1,7 +1,7 @@
 import { h } from "../dom.js";
 import { openDialog } from "../dialogs.js";
 
-const WINDOW_MS = 30_000;
+const WINDOW_MS = 20_000;
 const TICK_MS = 200;
 
 export class BagOutPopup {
