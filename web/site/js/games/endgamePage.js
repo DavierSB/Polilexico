@@ -41,9 +41,9 @@ class EndgamePage {
   }
 
   onSquare(i) {
-    if (this.canPlay()) return this.placer.clickSquare(i);
     const cells = this.x.position?.cells ?? this.turn.cells;
-    if (cells[i]) lookUp(cells, i);
+    if (cells[i] && (!this.canPlay() || this.placer.idle())) return lookUp(cells, i);
+    if (this.canPlay()) this.placer.clickSquare(i);
   }
 
   positionChanged() {
