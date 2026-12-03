@@ -430,6 +430,8 @@ button.word-row { cursor: pointer; }
 
 .line-tile:disabled { cursor: default; }
 
+.line-tile.drop, .empty-slot.drop { outline: 3px solid var(--b-arrow); outline-offset: 1px; }
+
 .empty-slot { flex: 0 1 56px; max-width: 56px; aspect-ratio: 1; border: 2px solid var(--b-lines); border-radius: 14%; outline: 1px solid var(--outline-variant); }
 
 .pool { padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 16%, transparent); }

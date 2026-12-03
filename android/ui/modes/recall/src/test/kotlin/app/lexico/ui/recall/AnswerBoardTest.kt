@@ -32,4 +32,18 @@ class AnswerBoardTest {
     assertEquals(b, b.clear(1))
     assertEquals(listOf(null, "O", null, "O"), b.reset().letters)
   }
+
+  @Test fun putsInAnySlotSwapsAndReordersThePool() {
+    var b = AnswerBoard.start(word("LOBO", setOf(1), "OLB"))
+    b = b.put(2, 3).put(1, 0)
+    assertEquals(listOf("L", "O", null, "B"), b.letters)
+    assertEquals(b, b.put(0, 1))
+    b = b.swap(3, 2)
+    assertEquals(listOf("L", "O", "B", null), b.letters)
+    assertEquals(b, b.swap(1, 2))
+    b = b.movePool(0, 2)
+    assertEquals(listOf("L", "B", "O"), b.pool)
+    assertEquals(listOf("L", "O", "B", null), b.letters)
+    assertEquals(setOf(0, 1), b.used)
+  }
 }

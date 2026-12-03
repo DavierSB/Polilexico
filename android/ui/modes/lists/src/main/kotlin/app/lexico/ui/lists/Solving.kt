@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -43,10 +44,16 @@ import app.lexico.ui.common.ButtonText
 @Composable
 internal fun ColumnScope.Solving(session: TestSession, stage: TestStage.Solving, style: BoardStyle) {
   val attempt = remember(session.hand) { Attempt(stage.hand.board()) }
+  val drag = remember(session.hand) { TileDrag(attempt::drop) }
   HandBar(session, stage)
   Spacer(Modifier.weight(1f))
-  Answer(attempt, style)
-  Pool(attempt, style)
+  Box(Modifier.fillMaxWidth().onGloballyPositioned { drag.area = it }) {
+    Column(Modifier.fillMaxWidth()) {
+      Answer(attempt, drag, style)
+      Pool(attempt, drag, style)
+    }
+    LiftedTile(drag, style)
+  }
   Feedback(attempt, stage.found)
   Spacer(Modifier.weight(1f))
   SolvingButtons(session, attempt)
@@ -61,6 +68,19 @@ private class Attempt(start: AnswerBoard) {
     answer = next
     reply = null
   }
+
+  fun drop(from: Spot, to: Spot?) {
+    val next = moved(from, to)
+    if (next != answer) change(next)
+  }
+
+  private fun moved(from: Spot, to: Spot?): AnswerBoard = when {
+    from is Spot.Pool && to is Spot.Slot -> answer.put(from.index, to.index)
+    from is Spot.Pool && to is Spot.Pool -> answer.movePool(from.index, to.index)
+    from is Spot.Slot && to is Spot.Slot -> answer.swap(from.index, to.index)
+    from is Spot.Slot && (to is Spot.Pool || to == Spot.Tray) -> answer.clear(from.index)
+    else -> answer
+  }
 }
 
 @Composable
@@ -72,15 +92,20 @@ private fun HandBar(session: TestSession, stage: TestStage.Solving) {
 }
 
 @Composable
-private fun Answer(attempt: Attempt, style: BoardStyle) {
-  TileLine(attempt.answer.slots.size) { i, size -> Slot(attempt, i, size, style) }
+private fun Answer(attempt: Attempt, drag: TileDrag, style: BoardStyle) {
+  TileLine(attempt.answer.slots.size) { i, size -> Slot(attempt, drag, i, size, style) }
 }
 
 @Composable
-private fun Slot(attempt: Attempt, slot: Int, size: Dp, style: BoardStyle) {
+private fun Slot(attempt: Attempt, drag: TileDrag, slot: Int, size: Dp, style: BoardStyle) {
   val letter = attempt.answer.letters[slot]
   val movable = letter != null && !attempt.answer.isFixed(slot)
-  Box(Modifier.clickable(enabled = movable) { attempt.change(attempt.answer.clear(slot)) }) {
+  val lifted = drag.lifted?.from == Spot.Slot(slot)
+  Box(
+    Modifier.alpha(if (lifted) 0.15f else 1f)
+      .dragSpot(drag, Spot.Slot(slot), letter.takeIf { movable }, size)
+      .clickable(enabled = movable) { attempt.change(attempt.answer.clear(slot)) },
+  ) {
     if (letter == null) Hole(style, size) else RackTile(letter, style, size, marked = attempt.answer.isFixed(slot))
   }
 }
@@ -112,12 +137,17 @@ private fun ReplyText(reply: TestReply) {
 }
 
 @Composable
-private fun Pool(attempt: Attempt, style: BoardStyle) {
+private fun Pool(attempt: Attempt, drag: TileDrag, style: BoardStyle) {
   val answer = attempt.answer
-  Box(Modifier.fillMaxWidth().padding(top = 28.dp)) {
+  Box(Modifier.fillMaxWidth().padding(top = 28.dp).dropSpot(drag, Spot.Tray)) {
     TileLine(answer.pool.size) { i, size ->
       val used = i in answer.used
-      Box(Modifier.alpha(if (used) 0.15f else 1f).clickable(enabled = !used) { attempt.change(answer.place(i)) }) { RackTile(answer.pool[i], style, size) }
+      val faded = used || drag.lifted?.from == Spot.Pool(i)
+      Box(
+        Modifier.alpha(if (faded) 0.15f else 1f)
+          .dragSpot(drag, Spot.Pool(i), answer.pool[i].takeIf { !used }, size)
+          .clickable(enabled = !used) { attempt.change(answer.place(i)) },
+      ) { RackTile(answer.pool[i], style, size) }
     }
   }
 }

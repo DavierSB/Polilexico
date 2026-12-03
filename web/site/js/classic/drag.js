@@ -52,13 +52,14 @@ function place(ghost, e) {
 function land(el, ghost) {
   ghost.remove();
   el.classList.remove("dragging");
-  document.querySelectorAll(".square.drop").forEach((s) => s.classList.remove("drop"));
+  document.querySelectorAll(".drop").forEach((s) => s.classList.remove("drop"));
 }
 
 function highlight(e) {
   const target = targetAt(e);
-  document.querySelectorAll(".square.drop").forEach((s) => s !== target.square && s.classList.remove("drop"));
-  target.square?.classList.add("drop");
+  const over = target.square ?? target.spot;
+  document.querySelectorAll(".drop").forEach((s) => s !== over && s.classList.remove("drop"));
+  over?.classList.add("drop");
 }
 
 function targetAt(e) {
@@ -68,6 +69,7 @@ function targetAt(e) {
     slot: under?.closest(".rack-tile") ?? null,
     rack: under?.closest(".rack") ?? null,
     pin: under?.closest(".pin-slot") ?? null,
+    spot: under?.closest("[data-spot]") ?? null,
   };
 }
 

@@ -9,6 +9,8 @@ import { withStudy, chips, big, progressBar } from "./shell.js";
 import { tilesOf, keyOf, wordEntry } from "./keys.js";
 import { findList } from "./listScreens.js";
 import { saveList } from "./lists.js";
+import { openWord } from "./lookup.js";
+import { draggable } from "../classic/drag.js";
 
 const REPLIES = {
   learned: ["¡Bien!", "hit"], already: ["Válida, pero ya está aprendida", "hit"], outside: ["Válida, pero no está en esta lista", "hit"],
@@ -106,7 +108,7 @@ function solving(ui) {
   return [
     h("div.row", {}, h("b.grow.hand-title", {}, `Mano ${ui.hand}`), chips(`${found.length} de ${n} ${n === 1 ? "anagrama" : "anagramas"}`)),
     h("div.tile-line", {}, letters(ui).map((l, i) => slot(ui, l, i))),
-    h("div.tile-line.test-pool", {}, hand.rack.map((l, i) => h("button", { class: "rack-tile line-tile" + (ui.slots.includes(i) ? " used" : ""), disabled: ui.slots.includes(i), onclick: () => place(ui, i) }, face(l)))),
+    h("div.tile-line.test-pool", { "data-spot": "tray" }, hand.rack.map((l, i) => poolTile(ui, l, i))),
     h("div.stack.center.feedback", {},
       ui.reply ? h("b", { class: "reply-" + REPLIES[ui.reply][1] }, REPLIES[ui.reply][0]) : null,
       found.length ? h("b.reply-hit", {}, found.map((f) => f.join("")).join("   ")) : null,
@@ -128,8 +130,56 @@ function letters(ui) {
 
 function slot(ui, letter, i) {
   const fixed = ui.stage.hand.fixed.has(i);
-  if (letter === null) return h("div.empty-slot");
-  return h("button", { class: "rack-tile line-tile" + (fixed ? " fixed" : ""), disabled: fixed, onclick: () => ((ui.slots[i] = null), draw(ui)) }, face(letter));
+  if (letter === null) return h("div.empty-slot", { "data-spot": "slot:" + i });
+  const tile = h("button", { class: "rack-tile line-tile" + (fixed ? " fixed" : ""), disabled: fixed, "data-spot": "slot:" + i, onclick: () => ((ui.slots[i] = null), draw(ui)) }, face(letter));
+  return fixed ? tile : movable(ui, tile, "slot:" + i);
+}
+
+function poolTile(ui, letter, i) {
+  const used = ui.slots.includes(i);
+  const tile = h("button", { class: "rack-tile line-tile" + (used ? " used" : ""), disabled: used, "data-spot": "pool:" + i, onclick: () => place(ui, i) }, face(letter));
+  return used ? tile : movable(ui, tile, "pool:" + i);
+}
+
+function movable(ui, tile, from) {
+  draggable(tile, { ghost: () => tile.cloneNode(true), drop: (target) => dropTile(ui, spotOf(from), spotOf(target.spot?.dataset.spot)) });
+  return tile;
+}
+
+function spotOf(text) {
+  const [kind, i] = (text ?? "").split(":");
+  return kind ? { kind, i: Number(i) } : null;
+}
+
+const MOVES = { pool: { slot: put, pool: movePool }, slot: { slot: swap, pool: clear, tray: clear } };
+
+function dropTile(ui, from, to) {
+  const move = MOVES[from.kind][to?.kind];
+  if (!move || ui.stage.name !== "solving") return;
+  move(ui, from.i, to.i);
+  ui.reply = null;
+  draw(ui);
+}
+
+function put(ui, i, k) {
+  if (!ui.stage.hand.fixed.has(k) && !ui.slots.includes(i)) ui.slots[k] = i;
+}
+
+function swap(ui, a, b) {
+  const fixed = ui.stage.hand.fixed;
+  if (!fixed.has(a) && !fixed.has(b)) [ui.slots[a], ui.slots[b]] = [ui.slots[b], ui.slots[a]];
+}
+
+function clear(ui, k) {
+  ui.slots[k] = null;
+}
+
+function movePool(ui, from, to) {
+  const hand = ui.stage.hand;
+  const order = hand.rack.map((_, k) => k);
+  order.splice(to, 0, ...order.splice(from, 1));
+  hand.rack = order.map((k) => hand.rack[k]);
+  ui.slots = ui.slots.map((v) => (v === null ? null : order.indexOf(v)));
 }
 
 function place(ui, i) {
@@ -175,7 +225,7 @@ function revealed(ui) {
     h("button.btn.block", { onclick: () => startHand(ui) }, "Siguiente mano"),
     h("div.stack", {}, hand.answers.map((w) => {
       const ok = found.some((f) => f.join() === w.join());
-      return h("button.answer-row", { onclick: () => go("diccionario/" + encodeURIComponent(wordEntry(keyOf(w)))) }, h("b", { class: ok ? "reply-hit" : "muted" }, ok ? "✓" : "·"), h("span", {}, w.join("")));
+      return h("button.answer-row", { onclick: () => openWord(wordEntry(keyOf(w))) }, h("b", { class: ok ? "reply-hit" : "muted" }, ok ? "✓" : "·"), h("span", {}, w.join("")));
     })),
   ];
 }
