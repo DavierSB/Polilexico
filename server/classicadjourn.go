@@ -181,7 +181,7 @@ func adjudicateSaved(st store, a adjourned) string {
 	if !otherAhead(m.Game(), blamedFirst, a.AfterPlay) {
 		return outcomeNone
 	}
-	m.Forfeit(blamedFirst)
+	m.Resign(blamedFirst)
 	record(st, classicResult(settledRoom(a, m)))
 	if blamedFirst {
 		return outcomeB

@@ -74,7 +74,7 @@ private fun moveType(kind: MoveKind): MoveType = when (kind) {
 }
 
 private fun gameEnd(result: ClassicResult): GameEnd = GameEnd(
-  winner = winner(result.outcome), byTimeout = result.lostOnTime || result.rivalLostOnTime, ending = result.ending?.let(::ending),
+  winner = winner(result.outcome), byTimeout = result.lostOnTime || result.rivalLostOnTime, byResign = result.resigned, ending = result.ending?.let(::ending),
   myTimePenalty = result.myTimePenalty, opponentTimePenalty = result.opponentTimePenalty,
 )
 

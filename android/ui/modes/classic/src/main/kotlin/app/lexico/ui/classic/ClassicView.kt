@@ -36,6 +36,7 @@ private const val BINGO_TILES = 7
 data class GameEnd(
   val winner: Side?,
   val byTimeout: Boolean = false,
+  val byResign: Boolean = false,
   val ending: Ending? = null,
   val myTimePenalty: Int = 0,
   val opponentTimePenalty: Int = 0,

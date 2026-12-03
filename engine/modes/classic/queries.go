@@ -31,6 +31,7 @@ type Result struct {
 	Outcome         string
 	LostOnTime      bool
 	RivalLostOnTime bool
+	Resigned        bool
 	EndReason       string
 	HumanDelta      int
 	BotDelta        int
@@ -97,7 +98,7 @@ func (c *Game) Result() *Result {
 	if !c.over() {
 		return nil
 	}
-	r := &Result{Outcome: c.outcome(), LostOnTime: c.lostOnTime, RivalLostOnTime: c.rivalLostOnTime, HumanScore: c.score(true),
+	r := &Result{Outcome: c.outcome(), LostOnTime: c.lostOnTime, RivalLostOnTime: c.rivalLostOnTime, Resigned: c.resigned, HumanScore: c.score(true),
 		BotScore: c.score(false), HumanTime: c.timePenalty(true), BotTime: c.timePenalty(false), RecordPath: c.recordPath}
 	if c.ending != nil {
 		r.EndReason, r.HumanDelta, r.BotDelta = c.ending.Reason, c.ending.HumanDelta, c.ending.BotDelta

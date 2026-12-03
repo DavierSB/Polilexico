@@ -56,6 +56,7 @@ data class ClassicClocks(
 data class ClassicResult(
   val outcome: Outcome, val lostOnTime: Boolean, val rivalLostOnTime: Boolean, val ending: ClassicEnding?, val myTimePenalty: Int, val opponentTimePenalty: Int,
   val recordPath: String,
+  val resigned: Boolean = false,
 )
 
 enum class EndReason { WENT_OUT, PASSES, NEUTRAL_TURNS }

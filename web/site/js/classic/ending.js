@@ -78,7 +78,7 @@ function openResult(state, names, who, tools) {
   const words = playedWords(state, names);
   openDialog((close) => [
     h("div", { class: `result-verdict ${tone}${who.local || who.watching ? " small" : ""}` }, verdictText(state, names, who)),
-    r.lostOnTime || r.rivalLostOnTime ? h("div.result-line", {}, "por tiempo") : null,
+    forfeitText(r, names, who) ? h("div.result-line", {}, forfeitText(r, names, who)) : null,
     h("div.result-line.result-score", {}, `${state.myScore} – ${state.opponentScore}`),
     h("div.result-line.muted.small", {}, `${names.me} · ${names.opponent}`),
     state.moves.length ? spreadChart(classicSpread(state, names)) : null,
@@ -117,11 +117,18 @@ function resultTitle(state, names, who) {
   const r = state.result;
   const winner = winnerName(state, names);
   if (who.watching) return winner ? `${winner} ganó` : "Empate";
-  if (who.local) return (winner ? `Ganó ${winner}` : "Empate") + (r.lostOnTime || r.rivalLostOnTime ? " por tiempo" : "");
-  if (r.lostOnTime) return "Perdiste por tiempo";
+  if (who.local) return (winner ? `Ganó ${winner}` : "Empate") + (r.lostOnTime || r.rivalLostOnTime ? (r.resigned ? " por abandono" : " por tiempo") : "");
+  if (r.lostOnTime) return r.resigned ? "Abandonaste" : "Perdiste por tiempo";
   if (r.outcome === "win") return "¡Ganaste!";
   if (r.outcome === "loss") return `Ganó ${names.opponent}`;
   return "Empate";
+}
+
+function forfeitText(r, names, who) {
+  if (!r.lostOnTime && !r.rivalLostOnTime) return null;
+  if (!r.resigned) return "por tiempo";
+  if (r.rivalLostOnTime) return `${names.opponent} abandonó`;
+  return who.local || who.watching ? `${names.me} abandonó` : "Abandonaste";
 }
 
 function playedWords(state, names) {

@@ -323,7 +323,7 @@ func (r *classicRoom) play(s *seat, input string) {
 
 func (r *classicRoom) leave(s *seat) {
 	if r.match != nil {
-		r.match.Forfeit(r.first(s))
+		r.match.Resign(r.first(s))
 	}
 	if s.client != nil {
 		s.client.room = nil

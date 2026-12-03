@@ -63,7 +63,7 @@ private fun ResultCard(view: ClassicView, end: GameEnd, actions: ClassicActions,
       Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
     ) {
       ResultLine(verdictText(view, end), verdictSize(view), toneColor(verdictTone(view, end)), FontWeight.Black)
-      if (end.byTimeout) ResultLine("por tiempo", 18.sp)
+      forfeitText(view, end)?.let { ResultLine(it, 18.sp) }
       ResultLine("${view.myScore} – ${view.opponentScore}", 34.sp, weight = FontWeight.Bold)
       ResultLine("${view.me} · ${view.opponent}", 14.sp, MaterialTheme.colorScheme.onSurfaceVariant)
       if (view.moves.isNotEmpty()) SpreadChart(spread(view), Modifier.padding(vertical = 8.dp), height = 150.dp)

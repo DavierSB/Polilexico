@@ -30,6 +30,7 @@ type Game struct {
 	log              *gameLog
 	lostOnTime       bool
 	rivalLostOnTime  bool
+	resigned         bool
 	local            bool
 	ending           *Ending
 	timePenalties    [2]int

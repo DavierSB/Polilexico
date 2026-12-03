@@ -109,7 +109,7 @@ function unseen(cells, rack) {
 function result(game, scores, penalties) {
   const outcome = game.LostOnTime ? "loss" : game.RivalLostOnTime ? "win" : scores[0] > scores[1] ? "win" : scores[0] < scores[1] ? "loss" : "tie";
   return {
-    Outcome: outcome, LostOnTime: !!game.LostOnTime, RivalLostOnTime: !!game.RivalLostOnTime,
+    Outcome: outcome, LostOnTime: !!game.LostOnTime, RivalLostOnTime: !!game.RivalLostOnTime, Resigned: !!game.Resigned,
     EndReason: game.Ending?.Reason ?? "", HumanDelta: game.Ending?.HumanDelta ?? 0, BotDelta: game.Ending?.BotDelta ?? 0,
     HumanTime: penalties[0], BotTime: penalties[1], HumanScore: scores[0], BotScore: scores[1],
   };

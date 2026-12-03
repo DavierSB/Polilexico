@@ -75,6 +75,23 @@ func TestViewAtTheEndShowsEverything(t *testing.T) {
 	}
 }
 
+func TestResignIsNotATimeLoss(t *testing.T) {
+	m := viewMatch(t)
+	m.Resign(true)
+	r := mirrorOf(t, m, false).game.Result()
+	if r == nil || !r.Resigned || r.Outcome != core.OutcomeLoss {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestForfeitIsNotAResignation(t *testing.T) {
+	m := viewMatch(t)
+	m.Forfeit(false)
+	if r := mirrorOf(t, m, true).game.Result(); r == nil || r.Resigned || r.Outcome != core.OutcomeWin {
+		t.Fatalf("%+v", r)
+	}
+}
+
 func viewMatch(t *testing.T) *Match {
 	t.Helper()
 	c := newLocalGame(t, StarterHuman)

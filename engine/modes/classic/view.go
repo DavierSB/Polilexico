@@ -25,13 +25,21 @@ func (m *Match) SpectatorView() (string, error) {
 }
 
 func (m *Match) Forfeit(first bool) {
+	m.concede(first, false)
+}
+
+func (m *Match) Resign(first bool) {
+	m.concede(first, true)
+}
+
+func (m *Match) concede(first, resigned bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed || m.game.Status().Over {
 		return
 	}
 	m.chargeTime()
-	m.game.forfeit(first)
+	m.game.forfeit(first, resigned)
 	m.afterChange()
 }
 
@@ -80,12 +88,13 @@ func (c *Game) withoutRecord(s savedGame) savedGame {
 	return s
 }
 
-func (c *Game) forfeit(first bool) {
+func (c *Game) forfeit(first, resigned bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.over() {
 		return
 	}
 	c.lostOnTime, c.rivalLostOnTime = first, !first
+	c.resigned = resigned
 	c.finish()
 }

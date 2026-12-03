@@ -47,9 +47,17 @@ private fun <T> List<T>.distinctLast(): List<T> = if (size > 1 && last() == this
 
 internal fun resultTitle(view: ClassicView, end: GameEnd): String = when {
   view.watching -> winnerName(view, end)?.let { "$it ganó" } ?: "Empate"
-  view.local -> localVerdict(view, end) + if (end.byTimeout) " por tiempo" else ""
-  end.byTimeout -> "Perdiste por tiempo"
+  view.local -> localVerdict(view, end) + if (!end.byTimeout) "" else if (end.byResign) " por abandono" else " por tiempo"
+  end.byTimeout && end.winner == Side.OPPONENT -> if (end.byResign) "Abandonaste" else "Perdiste por tiempo"
   end.winner == Side.ME -> "¡Ganaste!"
   end.winner == Side.OPPONENT -> "Ganó ${view.opponent}"
   else -> "Empate"
+}
+
+internal fun forfeitText(view: ClassicView, end: GameEnd): String? = when {
+  !end.byTimeout -> null
+  !end.byResign -> "por tiempo"
+  end.winner == Side.ME -> "${view.opponent} abandonó"
+  view.local || view.watching -> "${view.me} abandonó"
+  else -> "Abandonaste"
 }

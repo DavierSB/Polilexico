@@ -62,7 +62,7 @@ function claim(c) {
 function result(r) {
   if (!r) return null;
   return {
-    outcome: r.Outcome, lostOnTime: r.LostOnTime, rivalLostOnTime: r.RivalLostOnTime, endReason: r.EndReason,
+    outcome: r.Outcome, lostOnTime: r.LostOnTime, rivalLostOnTime: r.RivalLostOnTime, resigned: !!r.Resigned, endReason: r.EndReason,
     myDelta: r.HumanDelta, opponentDelta: r.BotDelta, myPenalty: r.HumanTime, opponentPenalty: r.BotTime,
   };
 }
