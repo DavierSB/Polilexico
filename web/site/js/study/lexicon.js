@@ -1,6 +1,7 @@
 import { alphabetic, bare } from "./keys.js";
 
 const WORD = "w:";
+const MAX_FORM_TILES = 9;
 const TRAITS = [["i", "Intransitivo", "intr."], ["m", "Impersonal"], ["u", "Unipersonal"], ["d", "Defectivo"], ["p", "Participio irregular"], ["x", "Desuso", "desus."]];
 const VERB_ENDINGS = ["ar", "er", "ir"];
 
@@ -110,7 +111,11 @@ export class Lexicon {
 
   filter(spec) {
     const filter = spec.filter();
-    return this.ordered(spec.words, spec.order).filter((f) => filter.matches(f));
+    return this.ordered(spec.words, spec.order).filter((f) => filter.matches(f) && this.hasHand(f, filter));
+  }
+
+  hasHand(unit, filter) {
+    return unit.words.some((w) => w.length <= MAX_FORM_TILES && filter.matches(w)) || this.forms(unit).some((f) => filter.matches(f.head));
   }
 
   find(key) {

@@ -23,7 +23,7 @@ class Lexicon internal constructor(
 
   fun filter(spec: FilterSpec): List<Family> {
     val filter = spec.filter()
-    return ordered(spec.words, spec.order).filter(filter::matches)
+    return ordered(spec.words, spec.order).filter { filter.matches(it) && hasHand(it, filter) }
   }
 
   fun find(key: String): Family? = if (key.startsWith(WORD)) word(key.removePrefix(WORD)) else byKey[key]
@@ -60,6 +60,9 @@ class Lexicon internal constructor(
     return listOf(word) + owners(word)
   }
 
+  private fun hasHand(unit: Family, filter: Filter): Boolean =
+    unit.words.any { it.length <= MAX_FORM_TILES && filter.matches(it) } || forms(unit).any { filter.matches(it.head) }
+
   private fun similarOf(entry: String): Similar? {
     val likeness = Likeness.entries.find { it.code == entry.firstOrNull() } ?: return null
     return Similar(entry.drop(1), likeness)
@@ -85,6 +88,7 @@ class Lexicon internal constructor(
 
   companion object {
     private const val WORD = "w:"
+    private const val MAX_FORM_TILES = 9
 
     fun parse(
       familyLines: List<String>,

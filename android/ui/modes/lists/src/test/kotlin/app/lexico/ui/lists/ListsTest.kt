@@ -37,6 +37,16 @@ class ListsTest {
   }
 
   @Test
+  fun familyNeedsOneFormMeetingTheWholeFilter() {
+    val q = Lexicon.parse(
+      listOf("v\t9\t9\t\tlamber lambisquear", "v\t9\t9\t\tjaquir", "v\t9\t9\t\tquejar"),
+      { listOf("v\t9\t0\tlame", "v\t9\t0\tlamber", "v\t9\t0\tlambisque", "v\t9\t1\tjaquir", "v\t9\t2\tqueja", "v\t9\t2\tquejar") },
+    )
+    assertEquals(listOf("v:quejar"), q.filter(FilterSpec(minLength = 4, maxLength = 5, contains = "q")).map { it.key })
+    assertEquals(listOf("v:lamber", "v:jaquir", "v:quejar"), q.filter(FilterSpec(minLength = 4, maxLength = 9, contains = "q")).map { it.key })
+  }
+
+  @Test
   fun placedWordReachesItsFamilies() {
     assertEquals(setOf("w:caza", "v:cazar"), lexicon.unitsOf("caza").map { it.key }.toSet())
     assertEquals("caza", lexicon.find("w:caza")?.head)
