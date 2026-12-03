@@ -6,6 +6,7 @@ import { load, save } from "../store.js";
 import { withStudy, label, chips, dotted, big, progressBar } from "./shell.js";
 import { ListCatalog, MINE, savedLists, saveList, deleteList, folderOf } from "./lists.js";
 import { wordCard } from "./word.js";
+import { openWord } from "./lookup.js";
 import { homeFrame } from "../screens/home.js";
 
 const LISTS_INFO = "Aquí aparecen listas ya confeccionadas, con las palabras ordenadas por su importancia para el Scrabble. Se dejaron fuera las palabras de uso más común en español, para que no estorben a la hora de estudiar.\n\nAdemás, en «Crear lista» se pueden armar listas propias con los filtros que se quieran.";
@@ -121,12 +122,17 @@ export function studyScreen(app, [id]) {
       saveList(list.with({ studied: state.at, used: Date.now() }));
       draw();
     };
+    const look = (e) => {
+      state.playing = false;
+      draw();
+      openWord(e);
+    };
     const draw = () => {
       clearTimeout(state.timer);
       if (state.playing) state.timer = setTimeout(() => (state.at < list.members.length - 1 ? move(state.at + 1) : ((state.playing = false), draw())), state.seconds * 1000);
       replace(line, label(`${state.at + 1} de ${list.members.length}`, "grow"), h("button.text-btn", { onclick: () => pace() }, `${state.seconds} s`));
       const unit = data.lexicon.find(list.members[state.at]);
-      replace(body, unit ? wordCard(unit, data.lexicon, (e) => go("diccionario/" + encodeURIComponent(e))) : h("p", {}, "Esta entrada ya no está en el léxico."));
+      replace(body, unit ? wordCard(unit, data.lexicon, (e) => look(e)) : h("p", {}, "Esta entrada ya no está en el léxico."));
       replace(buttons,
         h("button.btn.outlined.grow.study-btn", { onclick: () => move(state.at - 1) }, "Anterior"),
         h("button.btn.tonal.grow.study-btn", { onclick: () => ((state.playing = !state.playing), draw()) }, state.playing ? "Pausar" : "▶ Reproducir"),
