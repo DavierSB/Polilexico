@@ -4,6 +4,7 @@ import app.lexico.game.Outcome
 import app.lexico.game.engine.engine
 import app.lexico.game.engine.parseBoard
 import app.lexico.game.storage.Mode
+import app.lexico.go.classic.Classic
 import app.lexico.go.review.Game
 import app.lexico.go.review.Review
 import java.io.File
@@ -37,6 +38,12 @@ class FinishedGames internal constructor(private val dir: File, private val onli
     val t = Review.open(path).turnAt(turn.toLong())
     PreEndgameAnalyzer(t.analyzePreEndgame(), parseBoard(t.board))
   }
+
+  suspend fun canReplay(path: String): Boolean = engine {
+    runCatching { Classic.canRetryRecord(File(path).readText()) }.getOrDefault(false)
+  }
+
+  fun record(path: String): Pair<String, String> = File(path).readText() to File(path.removeSuffix("-log.json") + ".gcg").readText()
 
   fun keep(log: String, gcg: String, watched: Boolean): String {
     dir.mkdirs()

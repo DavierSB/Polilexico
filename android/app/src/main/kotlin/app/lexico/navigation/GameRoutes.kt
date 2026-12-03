@@ -76,6 +76,13 @@ internal fun EndgameRoute(screen: Screen.Endgame, lexico: Lexico, nav: Navigator
 }
 
 @Composable
+internal fun EndgameReplayRoute(screen: Screen.EndgameReplay, lexico: Lexico, nav: Navigator, themes: ThemeState) {
+  WhenReady(rememberCreated(screen) { lexico.replayEndgame(screen.path) }, "Preparando el final…") {
+    ClassicPlay(it, nav, themes, lexico.finishedGames)
+  }
+}
+
+@Composable
 internal fun EndgameRetryRoute(screen: Screen.EndgameRetry, lexico: Lexico, nav: Navigator, themes: ThemeState) {
   WhenReady(rememberCreated(screen) { lexico.retryEndgame(screen.from) }, "Preparando el final…") {
     ClassicPlay(it, nav, themes, lexico.finishedGames)

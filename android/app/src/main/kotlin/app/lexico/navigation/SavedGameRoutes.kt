@@ -114,8 +114,10 @@ internal fun ReviewRoute(screen: Screen.Review, lexico: Lexico, nav: Navigator, 
     }
     val rankings = rememberRankings(review) { i -> lexico.finishedGames.ranked(screen.path, i) }
     var exporting by remember { mutableStateOf(false) }
+    val replayable by produceState(false, screen.path) { value = review.game.mode == Mode.ENDGAME && lexico.finishedGames.canReplay(screen.path) }
+    val onReplay = { nav.replace(Screen.EndgameReplay(screen.path)) }.takeIf { replayable }
     ProvideRecordPhotos(review.game.needsPhotos) {
-      ReviewScreen(view, themes.board, sessions, preEndgames, rankings, screen.atEndgame, nav::back, { exporting = true }) { themes.picking = true }
+      ReviewScreen(view, themes.board, sessions, preEndgames, rankings, screen.atEndgame, nav::back, { exporting = true }, onReplay) { themes.picking = true }
     }
     if (exporting) GameExport(screen.path, lexico.finishedGames, themes.board) { exporting = false }
   }

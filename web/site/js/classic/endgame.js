@@ -129,16 +129,26 @@ function qDialog(form, redraw) {
   ]);
 }
 
-async function begin(form, button) {
+export function savedSetup() {
+  const setup = setupOf({ ...DEFAULTS, ...load("endgameForm", {}) });
+  return { ...setup, timeMs: setup.timeMs || 0, overtimeMs: setup.overtimeMs || 0 };
+}
+
+function setupOf(form) {
   const timeMs = form.timed ? parseDuration(form.time) : 0;
   const overtimeMs = form.timed ? parseDuration(form.overtime) : 0;
-  if (form.timed && (!timeMs || overtimeMs === null)) return toast("Revisa los tiempos.");
+  const endgame = { minBag: form.minBag, maxBag: form.maxBag, minLead: form.minLead, maxLead: form.maxLead, q: form.q };
+  return { bot: "HastyBot", starter: 0, single: form.single, timeMs, overtimeMs, endgame };
+}
+
+async function begin(form, button) {
+  const setup = setupOf(form);
+  if (form.timed && (!setup.timeMs || setup.overtimeMs === null)) return toast("Revisa los tiempos.");
   save("endgameForm", form);
   button.disabled = true;
   button.firstChild.textContent = "Buscando un final…";
-  const endgame = { minBag: form.minBag, maxBag: form.maxBag, minLead: form.minLead, maxLead: form.maxLead, q: form.q };
   try {
-    const session = await startEndgame({ bot: "HastyBot", starter: 0, single: form.single, timeMs, overtimeMs, endgame });
+    const session = await startEndgame(setup);
     go("partida/" + session.id);
   } catch (e) {
     toast(e.message);

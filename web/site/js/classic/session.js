@@ -33,6 +33,17 @@ export async function retryEndgame(session) {
   return adopt(new Session(match, { setup: session.setup, id: newSaveId(), mode: "endgame", retryable: true }));
 }
 
+export async function canRetryRecord(record) {
+  await whenReady();
+  return call("endgameCanRetryRecord", record.text).catch(() => false);
+}
+
+export async function retryRecord(record, setup) {
+  await whenReady();
+  const match = await call("endgameRetryRecord", record.text, record.gcg, setup.timeMs, setup.overtimeMs, setup.single);
+  return adopt(new Session(match, { setup, id: newSaveId(), mode: "endgame", retryable: true }));
+}
+
 export function startAgain(setup) {
   return setup.endgame ? startEndgame(setup) : startLocal(setup);
 }

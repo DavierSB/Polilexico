@@ -23,7 +23,15 @@ globalThis.importScripts = (...names) => names.forEach((n) => vm.runInThisContex
 globalThis.fetch = async (url) => new Response(fs.readFileSync(path.join(ENGINE, new URL(url, location.href).pathname.replace(/^\/engine\//, ""))));
 delete globalThis.process;
 vm.runInThisContext(fs.readFileSync(path.join(ENGINE, "worker.js"), "utf8"));
-handler = (m) => m.id && settle(m);
+const reads = new Map();
+handler = (m) => (m.readFile ? reads.get(m.readFile)?.(m.text) : m.id && settle(m));
+
+export function readFile(name) {
+  return new Promise((resolve) => {
+    reads.set(name, resolve);
+    globalThis.onmessage({ data: { readFile: name } });
+  });
+}
 
 function settle(m) {
   pending.get(m.id)(m);

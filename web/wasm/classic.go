@@ -28,6 +28,8 @@ func registerClassic() {
 	handlers["endgameNew"] = endgameNew
 	handlers["endgameCanRetry"] = endgameCanRetry
 	handlers["endgameRetry"] = endgameRetry
+	handlers["endgameCanRetryRecord"] = endgameCanRetryRecord
+	handlers["endgameRetryRecord"] = endgameRetryRecord
 }
 
 func endgameNew(args []json.RawMessage) (any, error) {
@@ -47,6 +49,16 @@ func endgameRetry(args []json.RawMessage) (any, error) {
 		return nil, err
 	}
 	return open(func(l *listener) (classicMatch, error) { return from.Retry(l) })
+}
+
+func endgameCanRetryRecord(args []json.RawMessage) (any, error) {
+	return classic.CanRetryRecord(text(args, 0)), nil
+}
+
+func endgameRetryRecord(args []json.RawMessage) (any, error) {
+	return open(func(l *listener) (classicMatch, error) {
+		return classic.RetryRecord(text(args, 0), text(args, 1), number(args, 2), number(args, 3), flag(args, 4), l)
+	})
 }
 
 func classicNew(args []json.RawMessage) (any, error) {

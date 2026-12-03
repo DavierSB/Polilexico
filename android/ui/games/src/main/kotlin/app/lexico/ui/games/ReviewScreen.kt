@@ -32,7 +32,7 @@ import app.lexico.ui.common.ThemeButton
 @Composable
 fun ReviewScreen(
   review: ReviewView, style: BoardStyle, sessions: EndgameSessions?, preEndgames: PreEndgameAnalyses?, rankings: TurnRankings?, atEndgame: Boolean,
-  onBack: () -> Unit, onExport: (() -> Unit)? = null, onTheme: () -> Unit,
+  onBack: () -> Unit, onExport: (() -> Unit)? = null, onReplay: (() -> Unit)? = null, onTheme: () -> Unit,
 ) {
   var page by remember { mutableIntStateOf(firstPage(review, atEndgame)) }
   var dialog by remember { mutableStateOf(if (review.turns.isEmpty() || atEndgame) ReviewDialog.NONE else ReviewDialog.OPENING) }
@@ -45,7 +45,7 @@ fun ReviewScreen(
       Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { TurnPage(review, page, sessions, preEndgames, rankings, style, height, go) }
     }
   }
-  ReviewDialogShown(dialog, review, page, go, onExport) { dialog = ReviewDialog.NONE }
+  ReviewDialogShown(dialog, review, page, go, onExport, onReplay) { dialog = ReviewDialog.NONE }
 }
 
 private fun firstPage(review: ReviewView, atEndgame: Boolean): Int {
@@ -69,10 +69,10 @@ private fun ReviewActions(bag: Int?, chart: String, onTheme: () -> Unit, open: (
 
 @Composable
 private fun ReviewDialogShown(
-  dialog: ReviewDialog, review: ReviewView, page: Int, go: (Int) -> Unit, onExport: (() -> Unit)?, close: () -> Unit,
+  dialog: ReviewDialog, review: ReviewView, page: Int, go: (Int) -> Unit, onExport: (() -> Unit)?, onReplay: (() -> Unit)?, close: () -> Unit,
 ) {
   when (dialog) {
-    ReviewDialog.OPENING -> OpeningChart(review, page, go, onExport, close)
+    ReviewDialog.OPENING -> OpeningChart(review, page, go, onExport, onReplay, close)
     ReviewDialog.ADVANTAGE -> ChartShown(review, page, go, close)
     ReviewDialog.MOVES -> ReviewMovesDialog(review.moves, close) { go(it); close() }
     ReviewDialog.BAG -> TurnBag(review, review.turns[page], close)
@@ -87,19 +87,21 @@ private fun ChartShown(review: ReviewView, page: Int, go: (Int) -> Unit, close: 
 }
 
 @Composable
-private fun OpeningChart(review: ReviewView, page: Int, go: (Int) -> Unit, onExport: (() -> Unit)?, close: () -> Unit) {
+private fun OpeningChart(review: ReviewView, page: Int, go: (Int) -> Unit, onExport: (() -> Unit)?, onReplay: (() -> Unit)?, close: () -> Unit) {
   val endgame = endgameStart(review).takeIf { review.efficiency == null }
-  val choices = endgame?.let { e -> @Composable { ReviewChoices({ go(review.startTurn); close() }, { go(e); close() }) } }
+  val replay = onReplay?.let { r -> { close(); r() } }
+  val choices = endgame?.let { e -> @Composable { ReviewChoices({ go(review.startTurn); close() }, { go(e); close() }, replay) } }
   val export = onExport?.let { export -> @Composable { ExportButton { close(); export() } } }
   if (choices == null && export == null) return ChartShown(review, page, go, close)
   ChartShown(review, page, go, close) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { choices?.invoke(); export?.invoke() } }
 }
 
 @Composable
-private fun ReviewChoices(onGame: () -> Unit, onEndgame: () -> Unit) {
+private fun ReviewChoices(onGame: () -> Unit, onEndgame: () -> Unit, onReplay: (() -> Unit)?) {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Button(onClick = onGame, Modifier.fillMaxWidth()) { Text("Analizar partida") }
     Button(onClick = onEndgame, Modifier.fillMaxWidth()) { Text("Analizar final") }
+    onReplay?.let { Button(onClick = it, Modifier.fillMaxWidth()) { Text("Volver a jugar") } }
   }
 }
 

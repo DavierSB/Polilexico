@@ -72,6 +72,7 @@ node test/mirror.test.mjs 6     # lectura en línea: cada turno, desde los dos a
 node test/penalty.test.mjs      # descuento por tiempo en los bordes de cada minuto
 node test/placer.test.mjs       # atril: dos toques intercambian fichas, como en la APK
 node test/retry.test.mjs        # Finales: Reintentar vuelve al mismo final
+node test/replay.test.mjs       # Finales: Volver a jugar un final terminado desde su registro
 node test/lists.test.mjs        # listas: toda familia de una lista puede dar mano en Evaluar
 ```
 

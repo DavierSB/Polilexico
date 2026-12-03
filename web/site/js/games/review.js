@@ -3,11 +3,13 @@ import { go } from "../router.js";
 import { screenHead, engineLoading } from "../parts.js";
 import { call, whenReady } from "../engine.js";
 import { createBoard } from "../board.js";
-import { openDialog, actions, themeDialog } from "../dialogs.js";
+import { openDialog, actions, themeDialog, toast } from "../dialogs.js";
 import { parseBoard, tokens } from "../tiles.js";
 import { at } from "../placement.js";
 import { face } from "../classic/rack.js";
 import { getRecord } from "../records.js";
+import { canRetryRecord, retryRecord } from "../classic/session.js";
+import { savedSetup } from "../classic/endgame.js";
 import { lookUp } from "../study/lookup.js";
 import { alias, folderOf } from "./list.js";
 const BUDGET_MS = 30000;
@@ -57,6 +59,7 @@ async function openRecord(holder, id, ui, atEndgame) {
   ui.text = record.text;
   ui.record = record;
   ui.game = await call("reviewOpen", record.text);
+  ui.replayable = ui.game.Mode === "endgame" && await canRetryRecord(record);
   loading.stop();
   ui.classic = ui.game.Mode !== "duplicate";
   ui.opponent = ui.game.Mode === "duplicate" ? "Máster" : alias(ui.game.Opponent);
@@ -131,8 +134,18 @@ function openingDialog(ui) {
   chartDialog(ui, (close) => h("div.stack.opening-choices", {},
     endgame >= 0 ? h("button.btn.block", { onclick: () => (close(), goTo(ui, ui.game.StartTurn ?? 0)) }, "Analizar partida") : null,
     endgame >= 0 ? h("button.btn.block", { onclick: () => (close(), goTo(ui, endgame)) }, "Analizar final") : null,
+    ui.replayable ? h("button.btn.block", { onclick: () => (close(), replay(ui)) }, "Volver a jugar") : null,
     h("button.btn.block.outlined", { onclick: () => (close(), exportDialog(null, ui.record)) }, "Exportar"),
   ));
+}
+
+async function replay(ui) {
+  try {
+    const session = await retryRecord(ui.record, savedSetup());
+    go("partida/" + session.id);
+  } catch (e) {
+    toast(e.message);
+  }
 }
 
 function goTo(ui, i) {

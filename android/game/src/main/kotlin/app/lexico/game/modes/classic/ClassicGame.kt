@@ -146,6 +146,9 @@ class ClassicGame private constructor(
     suspend fun retry(from: ClassicGame, id: String, saves: SavedGames, scope: CoroutineScope): ClassicGame =
       open(id, Mode.ENDGAME, saves, scope) { from.match.retry(it) }
 
+    suspend fun replay(record: Pair<String, String>, id: String, saves: SavedGames, scope: CoroutineScope): ClassicGame =
+      open(id, Mode.ENDGAME, saves, scope) { Classic.retryRecord(record.first, record.second, 0, 0, true, it) }
+
     suspend fun load(text: String, id: String, mode: Mode, saves: SavedGames, scope: CoroutineScope): ClassicGame =
       open(id, mode, saves, scope) { Classic.loadMatch(text, it) }
 

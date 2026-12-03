@@ -29,6 +29,7 @@ sealed interface Screen {
   data object NewEndgame : Screen
   data class Endgame(val config: EndgameConfig) : Screen
   data class EndgameRetry(val from: ClassicGame) : Screen
+  data class EndgameReplay(val path: String) : Screen
   data class EndgameWifiHost(val config: EndgameConfig, val name: String) : Screen
   data class EndgameWifiJoin(val name: String) : Screen
   data class RaceHost(val setup: RaceSetup, val name: String) : Screen
@@ -66,7 +67,7 @@ sealed interface Screen {
   data object OnlineProfile : Screen
   data object OnlinePlay : Screen
 
-  val isGame: Boolean get() = this is Classic || this is WifiHost || this is WifiJoin || this is DuplicateWifiHost || this is DuplicateWifiJoin || this is Endgame || this is EndgameRetry ||
+  val isGame: Boolean get() = this is Classic || this is WifiHost || this is WifiJoin || this is DuplicateWifiHost || this is DuplicateWifiJoin || this is Endgame || this is EndgameRetry || this is EndgameReplay ||
     this is EndgameWifiHost || this is EndgameWifiJoin || this is RaceHost || this is RaceJoin || this is Duplicate || this is Recall || this is Sprint || this is Anagram || this is Continue || this is OnlinePlay
 
   val hasBoard: Boolean get() = isGame || this is Analyzer || this is PositionReview || this is Review
