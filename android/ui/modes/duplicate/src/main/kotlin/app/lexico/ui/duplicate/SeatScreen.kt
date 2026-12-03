@@ -67,7 +67,7 @@ fun SeatScreen(
   var results by remember { mutableStateOf(false) }
   BoardColumn(
     top = { bar() },
-    board = { PlacingBoard(c, style, enabled = view.phase == SeatPhase.PLAYING && !view.watching, lookUpWhenIdle = view.phase == SeatPhase.FINISHED || view.watching) },
+    board = { PlacingBoard(c, style.copy(latest = null), enabled = view.phase == SeatPhase.PLAYING && !view.watching, lookUpWhenIdle = view.phase == SeatPhase.FINISHED || view.watching) },
     bottom = { SeatBottom(view, c, style, actions, message, EndActions(onExport, onAnalyze), RoundButtons({ results = true }, openStandings)) { message = it } },
     footer = {
       if (view.phase == SeatPhase.PLAYING && !view.watching) {

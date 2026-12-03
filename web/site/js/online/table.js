@@ -1,5 +1,5 @@
 import { parseBoard, tokens } from "../tiles.js";
-import { parsePlacement, placedSquares, spelled } from "../placement.js";
+import { parsePlacement, spelled } from "../placement.js";
 
 export const MASTER = "Máster";
 
@@ -8,7 +8,7 @@ export function readTable(json, me) {
   const cells = parseBoard(o.Board);
   const rounds = (o.Rounds ?? []).map((r) => ({ number: r.Number, entries: (r.Plays ?? []).map((p) => entry(p, cells)) }));
   return {
-    me, boardText: o.Board, cells, latest: latest(o.Rounds), rack: tokens(o.Rack), phase: o.Phase, round: o.Round,
+    me, boardText: o.Board, cells, rack: tokens(o.Rack), phase: o.Phase, round: o.Round,
     remainingMs: o.RemainingMs >= 0 ? o.RemainingMs : null, receivedAt: performance.now(), proposal: o.Proposal ? proposal(o.Proposal, cells) : null,
     ready: o.Ready, waiting: o.Waiting, iAmReady: o.IAmReady, live: o.Live, players: o.Players ?? [], rounds, unseen: tokens(o.Unseen),
   };
@@ -40,10 +40,4 @@ function playText(kind, coords, tiles, cells) {
   if (kind === "play") return text;
   if (kind === "invalid") return "inválida: " + text;
   return kind === "pass" ? "pase" : "sin jugada";
-}
-
-function latest(rounds) {
-  const master = rounds?.at(-1)?.Plays?.[0];
-  const p = master && parsePlacement(`${master.Coords} ${master.Tiles}`);
-  return new Set(p ? placedSquares(p) : []);
 }

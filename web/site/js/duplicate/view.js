@@ -146,7 +146,7 @@ class DuplicateView {
 
   renderBoard() {
     const p = this.placer;
-    this.board.render({ cells: this.state.cells, latest: this.state.latest, pending: new Map([...p.pending].map(([i, x]) => [i, x.tile])), arrow: this.canPlay() ? p.arrow : null, score: this.score });
+    this.board.render({ cells: this.state.cells, pending: new Map([...p.pending].map(([i, x]) => [i, x.tile])), arrow: this.canPlay() ? p.arrow : null, score: this.score });
   }
 
   renderScore() {

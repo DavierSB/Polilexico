@@ -10,7 +10,7 @@ export function normalizeDuplicate(raw) {
   const rounds = (raw.Turns ?? []).map((t) => roundOf(t, cells));
   const shown = raw.RevealAtEnd && !finished ? rounds.map(assumedRound) : rounds.map(realRound);
   return {
-    boardText: raw.Board, cells, latest: latest(raw.Turns), phase: raw.Phase, finished,
+    boardText: raw.Board, cells, phase: raw.Phase, finished,
     rack: tokens(raw.Rack), invalidRack: tokens(raw.InvalidRack), proposal: proposalText(raw.Proposal, cells),
     turnMs: raw.TurnMs, remainingMs: raw.RemainingMs, cancelMs: raw.CancelMs, lastError: raw.LastError || null,
     paused: raw.Paused && !finished, bag: tokens(raw.Unseen), round: finished ? (raw.Turns ?? []).length : raw.Status.Turn, revealAtEnd: raw.RevealAtEnd,
@@ -52,12 +52,6 @@ function realRound(r) {
 
 function assumedRound(r) {
   return { number: r.number, master: r.master, mine: r.assumed, hit: r.assumed.hit };
-}
-
-function latest(turns) {
-  const last = turns?.at(-1);
-  const p = last && parsePlacement(`${last.MasterCoords} ${last.MasterTiles}`);
-  return new Set(p ? placedSquares(p) : []);
 }
 
 function proposalText(a, cells) {

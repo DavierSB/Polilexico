@@ -175,7 +175,7 @@ class RoomView {
     const pending = new Map([...p.pending].map(([i, x]) => [i, x.tile]));
     const placement = p.placement();
     const score = placement && setting("liveScore") ? { index: at(placement, placement.tiles.length - 1), value: placementScore(this.t.cells, placement) } : null;
-    this.board.render({ cells: this.t.cells, latest: this.t.latest, pending, arrow: this.canPlay() ? p.arrow : null, score });
+    this.board.render({ cells: this.t.cells, pending, arrow: this.canPlay() ? p.arrow : null, score });
   }
 
   renderPanel() {
