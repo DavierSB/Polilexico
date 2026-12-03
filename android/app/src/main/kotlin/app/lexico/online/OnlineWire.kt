@@ -3,7 +3,7 @@ package app.lexico.online
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val ONLINE_PROTOCOL = 6
+internal const val ONLINE_PROTOCOL = 7
 
 data class RoomInfo(
   val id: String, val duplicate: Boolean, val me: String, val host: String, val players: List<String>, val first: Boolean,
@@ -55,7 +55,7 @@ internal sealed interface OnlineEvent {
   data class Failed(val reason: String) : OnlineEvent
   data class LobbyChanged(val lobby: Lobby) : OnlineEvent
   data class Room(val info: RoomInfo) : OnlineEvent
-  data class State(val save: String, val first: Boolean) : OnlineEvent
+  data class State(val save: String, val first: Boolean, val finalMs: Long = 0) : OnlineEvent
   data class Table(val view: String) : OnlineEvent
   data class Record(val log: String, val gcg: String) : OnlineEvent
   data class Rejected(val reason: String) : OnlineEvent
@@ -111,7 +111,7 @@ private fun event(o: JSONObject): OnlineEvent? = when (o.getString("t")) {
   )
   "watchers" -> OnlineEvent.Watchers(people(o.optJSONArray("people")))
   "room" -> OnlineEvent.Room(roomInfo(o))
-  "state" -> OnlineEvent.State(o.getString("save"), o.optBoolean("first"))
+  "state" -> OnlineEvent.State(o.getString("save"), o.optBoolean("first"), o.optLong("finalMs"))
   "table" -> OnlineEvent.Table(o.getString("view"))
   "record" -> OnlineEvent.Record(o.optString("record"), o.optString("gcg"))
   "rejected" -> OnlineEvent.Rejected(o.optString("reason"))

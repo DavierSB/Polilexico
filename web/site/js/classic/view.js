@@ -49,7 +49,7 @@ class GameView {
     this.el.append(this.cover);
     this.board.el.addEventListener("pointerdown", (e) => this.dragPending(e));
     this.unbindKeys = bindKeys(this);
-    this.bagOut = new BagOutPopup({ accept: () => this.acceptLast(), claim: () => this.claim() });
+    this.bagOut = new BagOutPopup({ accept: () => this.acceptLast(), claim: () => this.claim(), rival: () => this.names().opponent });
     this.unsubscribe = session.subscribe((s) => this.show(s));
   }
 

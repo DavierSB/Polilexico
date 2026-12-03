@@ -79,6 +79,9 @@ class OnlineClient internal constructor(private val online: Online, private val 
   private val _rivalAwaySince = MutableStateFlow<Long?>(null)
   val rivalAwaySince: StateFlow<Long?> = _rivalAwaySince.asStateFlow()
 
+  private val _finalDeadline = MutableStateFlow<Long?>(null)
+  val finalDeadline: StateFlow<Long?> = _finalDeadline.asStateFlow()
+
   private val _offer = MutableStateFlow<String?>(null)
   val offer: StateFlow<String?> = _offer.asStateFlow()
 
@@ -243,6 +246,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
     _rivalAwaySince.value = null
     _adjournAsk.value = null
     _watchers.value = emptyList()
+    _finalDeadline.value = null
   }
 
   fun stopWatchingOrForget() {
@@ -399,6 +403,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
     online.chatLog.add(ChatRecord(System.currentTimeMillis(), who, country, text, mine, room))
 
   private suspend fun mirror(state: OnlineEvent.State) {
+    _finalDeadline.value = state.finalMs.takeIf { it > 0 }?.let { SystemClock.elapsedRealtime() + it }
     val game = _game.value
     if (game == null) _game.value = lexico.joinOnline(state.save, state.first, this, _room.value?.watching == true)
     else if (game.state.value.result == null) game.mirror(state.save, false)

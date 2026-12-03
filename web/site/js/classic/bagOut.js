@@ -5,8 +5,9 @@ const WINDOW_MS = 20_000;
 const TICK_MS = 200;
 
 export class BagOutPopup {
-  constructor({ accept, claim }) {
+  constructor({ accept, claim, rival }) {
     this.answer = { accept, claim };
+    this.rival = rival;
     this.key = null;
   }
 
@@ -28,7 +29,7 @@ export class BagOutPopup {
     this.ring = h("div.bag-out-ring", {}, h("span"));
     this.closeDialog = openDialog((close) => [
       this.ring,
-      h("h2.bag-out-title", {}, "La bolsa se agotó"),
+      h("h2.bag-out-title", {}, `${this.rival()} se pegó`),
       h("p.bag-out-lead", {}, "La última jugada consistió en:"),
       h("div.bag-out-words", {}, lastWords(state).map((w) => h("span.bag-out-word", {}, w))),
       h("div.bag-out-buttons", {},

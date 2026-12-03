@@ -79,6 +79,7 @@ data class ClassicView(
   val watchers: List<PersonItem> = emptyList(),
   val claimWord: String? = null,
   val finalPass: Boolean = false,
+  val finalDeadline: Long? = null,
   val claim: ClaimVerdict? = null,
   val retryable: Boolean = false,
 ) {

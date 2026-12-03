@@ -95,6 +95,7 @@ internal fun ClassicDialogsShown(view: ClassicView, c: TilePlacer, actions: Clas
   if (dialogs.moves) MovesDialog(view) { dialogs.moves = false }
   if (dialogs.bag) UnseenDialog(view) { dialogs.bag = false }
   if (dialogs.pass) PassDialog(c, actions, dialogs, view.finalPass)
+  BagOutShown(view, c, actions)
   if (dialogs.resign) ResignDialog(onResign = actions::resign, onContinue = { dialogs.resign = false })
   dialogs.invalid?.let { InvalidMoveDialog(it, style) { dialogs.invalid = null } }
   dialogs.claim?.let { ClaimDialog(it, view.opponent) { dialogs.claim = null } }

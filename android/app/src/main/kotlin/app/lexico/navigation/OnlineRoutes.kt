@@ -310,6 +310,7 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
   val ended by client.ended.collectAsState()
   val rivalOnline by client.rivalOnline.collectAsState()
   val watchers by client.watchers.collectAsState()
+  val finalDeadline by client.finalDeadline.collectAsState()
   val result = game?.state?.collectAsState()?.value?.result
   val over = result != null
   LaunchedEffect(result?.recordPath) { result?.recordPath?.takeIf { it.isNotEmpty() }?.let(lexico.onlineRecords::add) }
@@ -319,6 +320,7 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
     ClassicPlay(
       it, nav, themes, lexico.finishedGames, shown, handOff = false, pausable = false, closeOnLeave = false,
       watchers = watchers.map(::personItem), onAdjourn = { if (info.timed) adjourning = true else { client.park(); nav.back() } }, online = true,
+      finalDeadline = finalDeadline,
     )
     AdjournDialogs(client, info, over || ended != null, adjourning) { adjourning = false }
   }
