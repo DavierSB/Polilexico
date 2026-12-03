@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -53,7 +54,15 @@ type holderRow struct {
 	Value  int    `json:"value"`
 }
 
+type idRow struct {
+	ID string `json:"id"`
+}
+
 func (s *supabaseStore) Records(ctx context.Context) (records, error) {
+	skip, err := s.unrankedFilter(ctx)
+	if err != nil {
+		return records{}, err
+	}
 	paths := []string{
 		"/rest/v1/player_stats?select=user_id,value:games&mode=eq.classic&order=games.desc&limit=1",
 		"/rest/v1/player_stats?select=user_id,value:wins&mode=eq.classic&order=wins.desc&limit=1",
@@ -62,13 +71,25 @@ func (s *supabaseStore) Records(ctx context.Context) (records, error) {
 	}
 	found := make([]*holder, len(paths))
 	for i, path := range paths {
-		h, err := s.topHolder(ctx, path)
+		h, err := s.topHolder(ctx, path+skip)
 		if err != nil {
 			return records{}, err
 		}
 		found[i] = h
 	}
 	return records{Games: found[0], Wins: found[1], Bingo: found[2], Score: found[3]}, nil
+}
+
+func (s *supabaseStore) unrankedFilter(ctx context.Context) (string, error) {
+	var rows []idRow
+	if err := s.call(ctx, request{method: "GET", path: "/rest/v1/profiles?select=id&unranked=is.true"}, &rows); err != nil || len(rows) == 0 {
+		return "", err
+	}
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	return "&user_id=not.in.(" + strings.Join(ids, ",") + ")", nil
 }
 
 func (s *supabaseStore) topHolder(ctx context.Context, path string) (*holder, error) {

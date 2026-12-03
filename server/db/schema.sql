@@ -110,3 +110,5 @@ alter table public.adjourned_games
   add column if not exists a_to_move boolean not null default false,
   add column if not exists moves int not null default 0,
   add column if not exists reason text not null default '';
+
+alter table public.profiles add column if not exists unranked boolean not null default false;
