@@ -86,7 +86,7 @@ private fun BannerTitle(last: ChatLine, count: Int) {
 }
 
 @Composable
-private fun CountChip(count: Int) {
+internal fun CountChip(count: Int) {
   Box(Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)).padding(horizontal = 6.dp)) {
     Text("$count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
   }

@@ -24,6 +24,10 @@ sealed interface PhotoReply {
 
 data class AccountForm(val name: String, val country: String, val password: String, val email: String = "")
 
+data class RecordHolder(val name: String, val country: String, val value: Int)
+
+private val RECORD_KEYS = listOf("games", "wins", "bingo", "score")
+
 data class OnlineStatsRow(
   val mode: String, val games: Int, val wins: Int, val losses: Int, val draws: Int,
   val bestBingo: Int, val bestPlay: Int, val avgScore: Double, val avgEfficiency: Double?,
@@ -77,6 +81,10 @@ class OnlineApi(private val server: () -> String, private val http: OkHttpClient
   }
 
   suspend fun presence(): Result<Int> = call("GET", "/presence").map { it.optInt("online") }
+
+  suspend fun records(): Result<List<RecordHolder?>> = call("GET", "/records").map { json -> RECORD_KEYS.map { holder(json.optJSONObject(it)) } }
+
+  private fun holder(o: JSONObject?): RecordHolder? = o?.let { RecordHolder(it.optString("name"), it.optString("country"), it.optInt("value")) }
 
   suspend fun backup(token: String): Result<String> = call("GET", "/backup", token = token).map { it.optString("data") }
 

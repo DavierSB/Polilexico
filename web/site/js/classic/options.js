@@ -1,8 +1,10 @@
 import { h } from "../dom.js";
 import { openDialog, actions } from "../dialogs.js";
 import { icon } from "../icons.js";
+import { DEADLINES, DEFAULT_DEADLINE, deadlineLabel } from "../online/deadlines.js";
 
 const TIME_INFO = "Cuando se te acaba el tiempo empieza el descuento. Por cada minuto de descuento que empieces se te restan 10 puntos; si agotas también el descuento, pierdes por tiempo.";
+const DEADLINE_INFO = "Cada jugada tiene un plazo. Si se agota, pierdes el turno; si se agota dos veces seguidas, pierdes la partida.";
 const CHALLENGE_INTRO = "Cómo se tratan las jugadas con palabras que no existen.";
 const VOID_HINT = "si intentas colocar una jugada inválida, no se te permite y continúas tu turno.";
 const SINGLE_HINT = "si colocas una jugada inválida, obtienes 0 puntos, vuelven las fichas a tu atril y pierdes el turno.";
@@ -44,6 +46,22 @@ export function timeSection(form, redraw) {
     choiceRow(["Con tiempo", "Sin tiempo"], form.timed ? 0 : 1, (i) => ((form.timed = i === 0), redraw())),
     form.timed ? timeFields(form) : null,
   ];
+}
+
+export function onlineTimeSection(form, redraw) {
+  return [
+    sectionTitle("Tiempo", form.timed ? TIME_INFO : DEADLINE_INFO),
+    choiceRow(["Con tiempo", "Correspondencia"], form.timed ? 0 : 1, (i) => ((form.timed = i === 0), redraw())),
+    form.timed ? timeFields(form) : deadlineField(form, redraw),
+  ];
+}
+
+function deadlineField(form, redraw) {
+  const chosen = DEADLINES.indexOf(form.deadlineMs ?? DEFAULT_DEADLINE);
+  return h("div.field", {},
+    h("label", {}, "Plazo por jugada"),
+    choiceRow(DEADLINES.map(deadlineLabel), chosen < 0 ? DEADLINES.indexOf(DEFAULT_DEADLINE) : chosen, (i) => ((form.deadlineMs = DEADLINES[i]), redraw())),
+  );
 }
 
 function timeFields(form) {

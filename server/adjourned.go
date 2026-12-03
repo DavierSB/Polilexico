@@ -36,6 +36,15 @@ type adjourned struct {
 	SeenA       bool   `json:"seen_a"`
 	SeenB       bool   `json:"seen_b"`
 	CreatedAt   string `json:"created_at,omitempty"`
+	DeadlineMs  int64  `json:"deadline_ms"`
+	TurnAt      string `json:"turn_at"`
+	StrikesA    int    `json:"strikes_a"`
+	StrikesB    int    `json:"strikes_b"`
+	ScoreA      int    `json:"score_a"`
+	ScoreB      int    `json:"score_b"`
+	AToMove     bool   `json:"a_to_move"`
+	Moves       int    `json:"moves"`
+	Reason      string `json:"reason"`
 }
 
 type adjournedItem struct {
@@ -47,6 +56,7 @@ type adjournedItem struct {
 	Result    string `json:"result,omitempty"`
 	Duplicate bool   `json:"duplicate,omitempty"`
 	Untimed   bool   `json:"untimed,omitempty"`
+	corresponding
 }
 
 func (a adjourned) createdAt() time.Time {
@@ -190,8 +200,11 @@ func (h *hub) adjournedItems(playerID string) []adjournedItem {
 
 func (h *hub) itemFor(a adjourned, playerID string) adjournedItem {
 	id, name, country := a.opponentOf(playerID)
-	item := adjournedItem{ID: a.ID, Opponent: name, Country: country, Online: h.online[id] != nil, Busy: h.seats[id] != nil,
+	item := adjournedItem{ID: a.ID, Opponent: name, Country: country, Online: h.online[id] != nil, Busy: !a.Untimed && h.seats[id] != nil,
 		Duplicate: a.Mode == modeDuplicate, Untimed: a.Untimed}
+	if a.correspondence() {
+		item.corresponding = a.viewFor(playerID)
+	}
 	if !a.pending() {
 		item.Result = a.resultFor(playerID)
 	}
@@ -223,6 +236,7 @@ func (h *hub) sweep(now time.Time) {
 	for _, a := range due {
 		h.settle(h.current(a))
 	}
+	h.sweepCorrespondence(ctx, now)
 }
 
 func (h *hub) current(a adjourned) adjourned {

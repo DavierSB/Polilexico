@@ -15,13 +15,35 @@ import androidx.compose.ui.unit.dp
 import app.lexico.game.Lexico
 import app.lexico.online.Lobby
 import app.lexico.online.OnlineSession
+import app.lexico.online.RecordHolder
 import app.lexico.ui.common.MessagesButton
+import app.lexico.ui.common.RecordItem
+import app.lexico.ui.common.RecordsDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
 import app.lexico.ui.common.PersonAvatar
 
 @Composable
-internal fun AccountButtons(session: OnlineSession, lexico: Lexico, onOpen: () -> Unit) {
+internal fun AccountButtons(session: OnlineSession, lexico: Lexico, records: Boolean, onOpen: () -> Unit) {
+  if (records) RecordsButton()
   HeaderMessages(lexico)
   ProfileButton(session, onOpen)
+}
+
+@Composable
+private fun RecordsButton() {
+  val online = rememberOnline()
+  var open by remember { mutableStateOf(false) }
+  IconButton(onClick = { open = true }) { Text("🏆", fontSize = 20.sp) }
+  if (!open) return
+  val loaded by produceState<Result<List<RecordHolder?>>?>(null) { value = online.api.records() }
+  ProvidePhotos(online, Lobby()) {
+    RecordsDialog(loaded?.getOrNull()?.map { it?.let { h -> RecordItem(h.name, h.country, h.value) } }, loaded?.exceptionOrNull()?.message) { open = false }
+  }
 }
 
 @Composable

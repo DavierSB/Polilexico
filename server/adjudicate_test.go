@@ -113,25 +113,6 @@ func TestResumeStartsAtOnceWhenBothAreOnline(t *testing.T) {
 	b.waitFor("state")
 }
 
-func TestUntimedResumesWithTheRivalAway(t *testing.T) {
-	srv := newTestServer(t)
-	ana, beto := srv.player(t, "Ana", "CU"), srv.player(t, "Beto", "ES")
-	ana.send(message{T: "create", Mode: modeClassic, Untimed: true})
-	beto.send(message{T: "join", Code: ana.mySeeks(1)[0].ID})
-	beto.waitFor("state")
-	agreeToAdjourn(ana, beto)
-	beto.conn.Close(websocket.StatusNormalClosure, "")
-	item := ana.waitUntil(func(m message) bool { return m.T == "lobby" && len(m.Adjourned) == 1 && !m.Adjourned[0].Online }).Adjourned[0]
-	if !item.Untimed {
-		t.Fatalf("la aplazada no se marca sin tiempo: %+v", item)
-	}
-	ana.send(message{T: "resume", Code: item.ID})
-	ana.waitFor("state")
-	ana.waitUntil(func(m message) bool { return m.T == "rival" && !m.Online })
-	again := srv.connect(t, srv.logIn(t, "Beto", "ES"))
-	again.waitFor("state")
-}
-
 func TestTimedResumeNeedsTheRivalOnline(t *testing.T) {
 	srv := newTestServer(t)
 	a, b, _ := startedGame(t, srv)

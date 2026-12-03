@@ -60,14 +60,17 @@ private fun AwayText(onAdjourn: () -> Unit) {
 }
 
 @Composable
-fun VerdictNotice(opponent: String, country: String, result: String, close: () -> Unit) {
+fun VerdictNotice(game: AdjournedItem, close: () -> Unit) {
+  val (title, text) = if (game.correspondence) verdictLines(game) else adjudication(game)
   AlertDialog(
-    onDismissRequest = close, icon = { PersonAvatar(opponent, country, size = 56.dp) },
-    title = { Text(verdictTitle(result)) },
-    text = { Text("Tu partida aplazada con $opponent ${flagOf(country)} ${verdictText(result)}") },
+    onDismissRequest = close, icon = { PersonAvatar(game.opponent, game.country, size = 56.dp) },
+    title = { Text(title) }, text = { Text(text) },
     confirmButton = { TextButton(onClick = close) { Text("Entendido") } },
   )
 }
+
+private fun adjudication(g: AdjournedItem): Pair<String, String> =
+  verdictTitle(g.result) to "Tu partida aplazada con ${g.opponent} ${flagOf(g.country)} ${verdictText(g.result)}"
 
 private fun verdictTitle(result: String): String = when (result) {
   "win" -> "¡Ganaste!"

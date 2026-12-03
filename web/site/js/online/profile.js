@@ -10,6 +10,7 @@ import { online } from "./client.js";
 import { writeMessage, messagesButton } from "./messages.js";
 import { onlineBlock } from "../games/stats.js";
 import { zoomable } from "./photoZoom.js";
+import { recordsButton } from "./records.js";
 
 const PHOTO_SIDE = 512;
 const MAX_BYTES = 150000;
@@ -25,10 +26,10 @@ export function photoAvatar(name, country, size = 40) {
   return img;
 }
 
-export function accountButtons() {
+export function accountButtons(records = false) {
   if (!account()) return { el: null, stop: () => {} };
   const messages = messagesButton();
-  return { el: h("div.row.head-actions", {}, messages.el, profileButton()), stop: messages.stop };
+  return { el: h("div.row.head-actions", {}, records ? recordsButton() : null, messages.el, profileButton()), stop: messages.stop };
 }
 
 export function profileButton() {

@@ -39,7 +39,10 @@ func (r *classicRoom) acceptFinalPass(seq int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.match != nil && seq == r.final.seq && r.match.Game().FinalPass() {
-		r.match.Play("pasar")
+		s := r.seatToMove()
+		if _, err := r.match.Play("pasar"); err == nil {
+			r.moved(s)
+		}
 	}
 }
 

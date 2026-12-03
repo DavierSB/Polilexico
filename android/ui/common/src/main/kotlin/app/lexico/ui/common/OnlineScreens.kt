@@ -56,10 +56,11 @@ data class SeekItem(
 
 data class AdjournedItem(
   val id: String, val opponent: String, val country: String, val online: Boolean, val busy: Boolean = false, val result: String = "",
-  val duplicate: Boolean = false, val untimed: Boolean = false,
+  val duplicate: Boolean = false, val untimed: Boolean = false, val turn: CorrView = CorrView(),
 ) {
   val pending: Boolean get() = result.isEmpty()
   val available: Boolean get() = pending && (online || untimed) && !busy
+  val correspondence: Boolean get() = untimed && !duplicate
 }
 
 data class GameItem(val id: String, val title: String, val detail: String, val watchers: Int = 0, val sides: Pair<GameSide, GameSide>? = null, val score: String = "", val duplicate: DuplicateLine? = null)
@@ -106,7 +107,7 @@ private fun PanelStatus(state: OnlinePanelState, actions: OnlinePanelActions) {
 private fun PanelNotices(state: OnlinePanelState, actions: OnlinePanelActions) {
   val verdict = state.adjourned.firstOrNull { !it.pending }
   when {
-    verdict != null -> VerdictNotice(verdict.opponent, verdict.country, verdict.result) { actions.seenAdjourned(verdict.id) }
+    verdict != null -> VerdictNotice(verdict) { actions.seenAdjourned(verdict.id) }
     else -> ResumeOnEntry(state, actions)
   }
 }
@@ -131,21 +132,23 @@ private fun TopPage(modifier: Modifier, content: @Composable ColumnScope.() -> U
 private fun ModeOffers(state: OnlinePanelState, actions: OnlinePanelActions) {
   val duplicate = !state.classic
   val (sent, seeks) = state.seeks.filter { it.duplicate == duplicate }.partition(::isSentChallenge)
-  val adjourned = state.adjourned.filter { it.duplicate == duplicate && it.available }
-  SentChallenges(sent, actions)
-  if (seeks.isNotEmpty()) PanelSection("Ofertas de partidas", first = sent.isEmpty())
+  val adjourned = state.adjourned.filter { it.duplicate == duplicate && it.available && !it.correspondence }
+  val corr = if (duplicate) emptyList() else state.adjourned.filter { it.correspondence && it.pending }
+  CorrespondenceList(corr, actions.resumeAdjourned)
+  SentChallenges(sent, actions, first = corr.isEmpty())
+  if (seeks.isNotEmpty()) PanelSection("Ofertas de partidas", first = sent.isEmpty() && corr.isEmpty())
   SeekList(seeks, actions)
   AdjournedList(adjourned, actions)
-  if (sent.isNotEmpty() || seeks.isNotEmpty() || adjourned.any { it.pending } || state.games.isNotEmpty()) return
+  if (sent.isNotEmpty() || seeks.isNotEmpty() || corr.isNotEmpty() || adjourned.any { it.pending } || state.games.isNotEmpty()) return
   if (duplicate) NoDuplicates(state.people.count { !it.busy }) else NoClassics()
 }
 
 private fun isSentChallenge(s: SeekItem): Boolean = s.mine && s.to.isNotEmpty()
 
 @Composable
-private fun SentChallenges(sent: List<SeekItem>, actions: OnlinePanelActions) {
+private fun SentChallenges(sent: List<SeekItem>, actions: OnlinePanelActions, first: Boolean = true) {
   if (sent.isEmpty()) return
-  PanelSection("Retos enviados", first = true)
+  PanelSection("Retos enviados", first = first)
   SeekList(sent, actions)
 }
 
@@ -339,7 +342,7 @@ internal fun inviteTitle(invite: SeekItem): String =
 @Composable
 private fun ResumeOnEntry(state: OnlinePanelState, actions: OnlinePanelActions) {
   var open by remember { mutableStateOf<List<AdjournedItem>>(emptyList()) }
-  val online = state.adjourned.filter { it.available && it.online }
+  val online = state.adjourned.filter { it.available && it.online && !it.untimed }
   LaunchedEffect(online.map { it.id }, state.inRoom) {
     val due = ResumeReminders.due(online)
     if (due.isNotEmpty() && !state.inRoom && open.isEmpty()) { ResumeReminders.mark(due); open = due }

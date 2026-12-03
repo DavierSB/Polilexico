@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.lexico.online.CorrMove
 import app.lexico.online.Lobby
 import app.lexico.online.OnlineClient
 import app.lexico.online.Person
@@ -19,6 +20,8 @@ import app.lexico.ui.common.ChatContact
 import app.lexico.ui.common.ChatLine
 import app.lexico.ui.common.ChatPopup
 import app.lexico.ui.common.ContactGroup
+import app.lexico.ui.common.MoveBanner
+import app.lexico.ui.common.MoveLine
 
 private val WITH_COUNTRY = Regex("^(.*) \\(([A-Z]{2})\\)$")
 
@@ -35,12 +38,33 @@ internal class Composer {
 }
 
 @Composable
-internal fun MessageDialogs(client: OnlineClient, contacts: List<ChatContact>, fallback: ChatContact?, composer: Composer) {
+internal fun MessageDialogs(client: OnlineClient, contacts: List<ChatContact>, fallback: ChatContact?, composer: Composer, play: (String) -> Unit) {
   val inbox by client.inbox.collectAsState()
   val notice = remember { ChatNotice() }
   LaunchedEffect(inbox.isEmpty()) { if (inbox.isEmpty()) notice.expanded = false }
   if (!composer.open) Incoming(client, inbox, notice, contacts, composer)
+  if (!composer.open && inbox.isEmpty()) MoveNotices(client, play)
   ComposerDialogs(client, contacts, fallback, composer)
+}
+
+@Composable
+private fun MoveNotices(client: OnlineClient, play: (String) -> Unit) {
+  val moves by client.moves.collectAsState()
+  var hidden by remember { mutableStateOf<CorrMove?>(null) }
+  val last = moves.lastOrNull()
+  if (last == null || last === hidden) return
+  MoveBanner(MoveLine(last.name, last.country, moveText(last)), moves.size, { client.dropMove(last.code); play(last.code) }, client::closeMoves) { hidden = last }
+}
+
+internal fun moveText(m: CorrMove): String {
+  val what = when (m.kind) {
+    "play" -> "Jugó ${m.word} · ${m.points} pts"
+    "exchange" -> if (m.tiles > 0) "Cambió ${m.tiles} fichas" else "Cambió fichas"
+    "pass" -> "Pasó"
+    "timeout" -> "No jugó a tiempo, te toca"
+    else -> "Jugó"
+  }
+  return "$what · tú ${m.myScore} – ${m.rivalScore}"
 }
 
 @Stable

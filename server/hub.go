@@ -27,6 +27,7 @@ type room interface {
 	ongoing() (liveGame, bool)
 	watch(c *client) bool
 	forceAdjourn() bool
+	vacate(c *client)
 }
 
 type hub struct {
@@ -39,10 +40,12 @@ type hub struct {
 	online    map[string]*client
 	adjourned map[string]adjourned
 	missed    map[string]bool
+	corrRooms map[string]*classicRoom
+	corrMu    sync.Mutex
 }
 
 func newHub(st store) *hub {
-	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}}
+	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}, corrRooms: map[string]*classicRoom{}}
 }
 
 func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
@@ -98,7 +101,7 @@ func (h *hub) handle(ctx context.Context, c *client, m message) {
 }
 
 func (h *hub) changedOn(m message) {
-	if m.T == "leave" {
+	if m.T == "leave" || m.T == "park" {
 		h.changed()
 	}
 }
@@ -221,7 +224,7 @@ func (h *hub) playing(c *client) bool {
 
 func (h *hub) involved(playerID string) bool {
 	r := h.roomOf(playerID)
-	return r != nil && !r.finished()
+	return r != nil && !r.finished() && !isCorrespondence(r)
 }
 
 func (h *hub) busy(playerID string) bool {
@@ -300,7 +303,7 @@ func newRoom(h *hub, code string, host player, m message, invitee *player) room 
 
 func (h *hub) leaveCurrent(c *client) {
 	if c.room != nil {
-		c.room.handle(c, message{T: "leave"})
+		c.room.vacate(c)
 	}
 }
 
@@ -351,6 +354,11 @@ func (h *hub) release(code string, r room) {
 	for id, seated := range h.seats {
 		if seated == r {
 			delete(h.seats, id)
+		}
+	}
+	for id, kept := range h.corrRooms {
+		if room(kept) == r {
+			delete(h.corrRooms, id)
 		}
 	}
 	go h.broadcastLobby()

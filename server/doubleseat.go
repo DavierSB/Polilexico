@@ -43,7 +43,7 @@ func (h *hub) moveClient(playerID string, keep room) {
 func (r *classicRoom) forceAdjourn() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.recorded || !r.inPlay() {
+	if r.recorded || r.untimed || !r.inPlay() {
 		return false
 	}
 	r.saveAndClose(nil)

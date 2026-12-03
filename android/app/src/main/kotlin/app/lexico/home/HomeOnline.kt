@@ -54,7 +54,7 @@ private fun SignedIn(online: Online, client: OnlineClient, presence: Int?, compa
   ProvidePhotos(online, lobby) {
     ProfileHost(online, ProfileContext(client, composer, go)) {
       ChipPeople(client, lobby, composer, showingPeople, go) { showingPeople = false }
-      MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer)
+      MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer) { client.resume(it); go(Screen.OnlinePlay) }
     }
   }
 }

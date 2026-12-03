@@ -35,6 +35,7 @@ import { reviewScreen, positionReviewScreen } from "./games/review.js";
 import { READY_ROUTES } from "./screens/menu.js";
 import { offerDownload } from "./screens/download.js";
 import { watchMessages } from "./online/messages.js";
+import { watchMoves } from "./online/moveBanner.js";
 import { watchInvites } from "./online/invites.js";
 import { watchRejoin } from "./online/rejoin.js";
 
@@ -83,6 +84,7 @@ start({
 });
 
 watchMessages();
+watchMoves();
 watchInvites();
 watchRejoin();
 offerDownload();

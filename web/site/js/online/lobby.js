@@ -11,6 +11,9 @@ import { photoAvatar, profileDialog } from "./profile.js";
 import { load, save } from "../store.js";
 import { fitArea } from "./fit.js";
 import { blockedByGame } from "./involved.js";
+import { correspondenceSection, isCorrespondence, verdictFor, deadlineLabel, DEFAULT_DEADLINE } from "./correspondence.js";
+
+const REDRAW_MS = 60_000;
 
 export function lobbyRoute() {
   return load("lobbyTab", "classic") === "duplicate" ? "duplicada" : "clasica";
@@ -28,7 +31,8 @@ export function onlinePanel(duplicate) {
   const el = h("div.online-panel", {}, ui.status, ui.notice, h("div.lobby", {}, ui.top, lower.el), ui.publish);
   online.acquire();
   const stop = online.subscribe((c) => draw(c, ui));
-  return { el, destroy: () => (stop(), lower.stop(), online.release()) };
+  const ticker = setInterval(() => draw(online, ui), REDRAW_MS);
+  return { el, destroy: () => (stop(), clearInterval(ticker), lower.stop(), online.release()) };
 }
 
 function noProfileCard() {
@@ -79,13 +83,15 @@ function modeOffers(c, dup) {
   const list = c.lobby.seeks.filter((s) => (s.mode === "duplicate") === dup);
   const sent = list.filter((s) => s.mine && s.to);
   const offers = list.filter((s) => !(s.mine && s.to)).sort((a, b) => !!b.mine - !!a.mine);
-  const pending = c.lobby.adjourned.filter((a) => !!a.duplicate === dup && !a.result);
+  const pending = c.lobby.adjourned.filter((a) => !!a.duplicate === dup && !a.result && !isCorrespondence(a));
+  const corr = dup ? [] : c.lobby.adjourned.filter((a) => isCorrespondence(a) && !a.result);
   const gamesHere = c.lobby.games.some((g) => (g.mode === "duplicate") === dup);
   return [
+    correspondenceSection(corr, (a) => resumeWith(c, a)),
     section("Retos enviados", sent.map((s) => seekRow(c, s, dup))),
     section("Ofertas de partidas", offers.map((s) => seekRow(c, s, dup))),
     section("Partidas aplazadas", pending.map((a) => adjournedRow(c, a))),
-    sent.length || offers.length || pending.length || gamesHere ? null : dup ? noDuplicates(c) : emptyState("C", "No hay ofertas ni partidas en curso."),
+    sent.length || offers.length || pending.length || corr.length || gamesHere ? null : dup ? noDuplicates(c) : emptyState("C", "No hay ofertas ni partidas en curso."),
   ];
 }
 
@@ -149,7 +155,7 @@ function chatButton(p) {
 }
 
 export function classicTime(s) {
-  return s.untimed ? "Sin tiempo" : `${formatClock(s.timeMs)} + ${formatClock(s.overtimeMs)}`;
+  return s.untimed ? `Correspondencia · ${deadlineLabel(s.deadlineMs || DEFAULT_DEADLINE)}` : `${formatClock(s.timeMs)} + ${formatClock(s.overtimeMs)}`;
 }
 
 function seekDetail(s) {
@@ -194,13 +200,18 @@ function verdictNotice(c) {
   const a = c.lobby.adjourned.find((x) => x.result);
   if (!a || verdictShown === a.id) return;
   verdictShown = a.id;
-  const [title, text] = VERDICTS[a.result] ?? VERDICTS.void;
+  const [title, text] = isCorrespondence(a) ? verdictFor(a) : adjudication(a);
   openDialog((close) => [
     h("div.resume-icon", {}, photoAvatar(a.opponent, a.country, 56)),
     h("h2.resume-title", {}, title),
-    h("p", {}, `Tu partida aplazada con ${a.opponent} ${flag(a.country)} ${text}`),
+    h("p", {}, text),
     actions(h("button.text-btn", { onclick: close }, "Entendido")),
   ], { onClose: () => c.seen(a.id) });
+}
+
+function adjudication(a) {
+  const [title, text] = VERDICTS[a.result] ?? VERDICTS.void;
+  return [title, `Tu partida aplazada con ${a.opponent} ${flag(a.country)} ${text}`];
 }
 
 function games(c, dup) {
@@ -259,7 +270,7 @@ function challengeButton(c, p, close) {
 }
 
 export function adjournedWith(c, p) {
-  return c.lobby.adjourned.find((a) => !a.duplicate && !a.result && a.opponent === p.name && a.country === p.country) ?? null;
+  return c.lobby.adjourned.find((a) => !a.duplicate && !a.untimed && !a.result && a.opponent === p.name && a.country === p.country) ?? null;
 }
 
 export function resumeWith(c, game) {

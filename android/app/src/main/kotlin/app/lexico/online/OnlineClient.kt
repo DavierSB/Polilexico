@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 private const val LINGER_MS = 15_000L
 private const val FINISHED_PHASE = "\"Phase\":\"finished\""
 private const val INBOX_SIZE = 10
+private const val MOVES_SIZE = 10
 private const val UNSENT = "Sin conexión: la jugada no se envió."
 const val GAME_GONE = "La partida ya no está disponible."
 private const val NOTICE_MS = 5_000L
@@ -59,6 +60,9 @@ class OnlineClient internal constructor(private val online: Online, private val 
 
   private val _inbox = MutableStateFlow<List<ChatLine>>(emptyList())
   val inbox: StateFlow<List<ChatLine>> = _inbox.asStateFlow()
+
+  private val _moves = MutableStateFlow<List<CorrMove>>(emptyList())
+  val moves: StateFlow<List<CorrMove>> = _moves.asStateFlow()
 
   private val _ignoring = MutableStateFlow(false)
   val ignoring: StateFlow<Boolean> = _ignoring.asStateFlow()
@@ -153,9 +157,24 @@ class OnlineClient internal constructor(private val online: Online, private val 
     send(roomAction("seen", game.id))
   }
 
-  fun resume(game: AdjournedGame) {
+  fun resume(game: AdjournedGame) = resume(game.id)
+
+  fun resume(id: String) {
     forget()
-    sendWhenOnline(roomAction("resume", game.id))
+    sendWhenOnline(roomAction("resume", id))
+  }
+
+  fun park() {
+    send(signal("park"))
+    forget()
+  }
+
+  fun closeMoves() {
+    _moves.value = emptyList()
+  }
+
+  fun dropMove(code: String) {
+    _moves.value = _moves.value.filterNot { it.code == code }
   }
 
   fun start() {
@@ -227,7 +246,11 @@ class OnlineClient internal constructor(private val online: Online, private val 
   }
 
   fun stopWatchingOrForget() {
-    if (_room.value?.watching == true) leave() else forgetIfFinished()
+    when {
+      _room.value?.watching == true -> leave()
+      seatedInGame() && _room.value?.timed == false -> park()
+      else -> forgetIfFinished()
+    }
   }
 
   fun forgetIfFinished() {
@@ -238,6 +261,8 @@ class OnlineClient internal constructor(private val online: Online, private val 
     _game.value?.state?.value?.result != null || _table.value?.contains(FINISHED_PHASE) == true
 
   fun seatedInGame(): Boolean = _room.value?.watching == false && !finished() && _ended.value == null
+
+  fun seatedInTimedGame(): Boolean = seatedInGame() && _room.value?.timed == true
 
   @Synchronized
   fun shutDown() {
@@ -305,7 +330,13 @@ class OnlineClient internal constructor(private val online: Online, private val 
       is OnlineEvent.Tell -> if (personKey(e.name, e.country) !in online.store.ignored) heard(ChatLine(e.name, e.text, e.country))
       is OnlineEvent.Watchers -> _watchers.value = e.people
       is OnlineEvent.DuplicateOffer -> _offer.value = e.code
+      is OnlineEvent.Moved -> heardMove(e.move)
     }
+  }
+
+  private fun heardMove(move: CorrMove) {
+    if (seatedInTimedGame()) return
+    _moves.value = (_moves.value.filterNot { it.code == move.code } + move).takeLast(MOVES_SIZE)
   }
 
   private fun closed(reason: String) {

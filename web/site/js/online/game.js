@@ -51,7 +51,7 @@ function update(screen, c) {
 }
 
 function noticeOf(c) {
-  if (c.status || c.ended || c.rivalOnline || c.finished() || c.room?.watching) return null;
+  if (c.status || c.ended || c.rivalOnline || c.finished() || c.room?.watching || !c.room?.timed) return null;
   return c.room?.timed ? RIVAL_AWAY + RIVAL_CLOCK : RIVAL_AWAY;
 }
 
@@ -87,7 +87,7 @@ function mount(screen, c) {
     memory: screen.memory,
     exit: () => exit(c),
     resign: c.room.watching ? null : () => (c.leave(), go(lobbyRoute())),
-    adjourn: c.room.watching ? null : () => adjournConfirm(rivalOf(online), online.rivalOnline),
+    adjourn: c.room.watching ? null : () => (c.room?.timed ? adjournConfirm(rivalOf(online), online.rivalOnline) : exit(c)),
     onEnd: (state, names) => announceEnd(state, names, { watching: c.room.watching }, { recorded: () => (c.room.watching ? c.session.watchedRecord() : c.session.recorded) }),
     endPanel: (state, names) => resultPanel(state, names, { watching: c.room.watching }, { recorded: () => (c.room.watching ? c.session.watchedRecord() : c.session.recorded), menu: () => (online.leave(), go(lobbyRoute())) }),
     chat: () => writeMessage(),
@@ -125,6 +125,7 @@ function countryOf(c, name) {
 
 function exit(c) {
   if (c.room?.watching || c.finished() || c.ended) c.leave();
+  else if (!c.room?.timed) c.park();
   else c.parked = c.room?.id;
   go(lobbyRoute());
 }

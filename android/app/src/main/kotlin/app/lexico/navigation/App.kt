@@ -125,7 +125,7 @@ private fun rememberHomeButton(nav: Navigator, lexico: Lexico): (@Composable () 
   val profile = session?.takeIf { nav.current.showsProfile }
   return remember(nav, busy, profile) {
     when {
-      profile != null -> { { AccountButtons(profile, lexico) { nav.go(Screen.OnlineProfile) } } }
+      profile != null -> { { AccountButtons(profile, lexico, records = nav.current == Screen.NewClassic) { nav.go(Screen.OnlineProfile) } } }
       busy -> null
       else -> { { HomeLogo(nav::home) } }
     }

@@ -29,6 +29,8 @@ type store interface {
 	Adjourned(ctx context.Context, playerID string) ([]adjourned, error)
 	DropAdjourned(ctx context.Context, id string) error
 	DueAdjourned(ctx context.Context, before time.Time) ([]adjourned, error)
+	Correspondence(ctx context.Context) ([]adjourned, error)
+	Records(ctx context.Context) (records, error)
 }
 
 type userError string

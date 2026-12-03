@@ -21,7 +21,7 @@ export function classicSetupScreen(app) {
   const step = h("div.setup-step");
   const screen = h("div.screen.wide.fit-screen");
   const view = { settings: false };
-  const account = accountButtons();
+  const account = accountButtons(true);
   const redraw = () => {
     gates.splice(0).forEach((stop) => stop());
     keepScroll(step, () => replace(step, view.settings ? settingsStep(form, redraw, gates) : rivalStep(form, redraw, gates, choose)));

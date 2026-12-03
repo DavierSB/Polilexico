@@ -157,7 +157,19 @@ func (s *memoryStore) DueAdjourned(_ context.Context, before time.Time) ([]adjou
 	defer s.mu.Unlock()
 	var out []adjourned
 	for _, a := range s.pending {
-		if a.pending() && a.createdAt().Before(before) {
+		if a.pending() && !a.Untimed && a.createdAt().Before(before) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func (s *memoryStore) Correspondence(context.Context) ([]adjourned, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []adjourned
+	for _, a := range s.pending {
+		if a.pending() && a.correspondence() {
 			out = append(out, a)
 		}
 	}

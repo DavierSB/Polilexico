@@ -28,6 +28,7 @@ type message struct {
 	Live       bool            `json:"live,omitempty"`
 	Void       bool            `json:"void,omitempty"`
 	Untimed    bool            `json:"untimed,omitempty"`
+	DeadlineMs int64           `json:"deadlineMs,omitempty"`
 	Input      string          `json:"input,omitempty"`
 	Text       string          `json:"text,omitempty"`
 	Reason     string          `json:"reason,omitempty"`
@@ -52,6 +53,12 @@ type message struct {
 	Resume     bool            `json:"resume,omitempty"`
 	Record     string          `json:"record,omitempty"`
 	GCG        string          `json:"gcg,omitempty"`
+	Kind       string          `json:"kind,omitempty"`
+	Word       string          `json:"word,omitempty"`
+	Points     int             `json:"points,omitempty"`
+	Tiles      int             `json:"tiles,omitempty"`
+	Scores     []int           `json:"scores,omitempty"`
+	DueAt      int64           `json:"dueAt,omitempty"`
 }
 
 const involvedReason = "Termina la partida en la que estás involucrado primero."

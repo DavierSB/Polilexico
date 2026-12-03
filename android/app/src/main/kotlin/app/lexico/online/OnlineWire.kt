@@ -19,14 +19,24 @@ data class LiveGame(
 data class Seek(
   val id: String, val duplicate: Boolean, val host: String, val country: String, val timeMs: Long, val overtimeMs: Long,
   val turnMs: Long, val rounds: Int, val players: Int, val mine: Boolean, val single: Boolean = true, val timed: Boolean = true,
-  val to: String = "", val resume: Boolean = false,
+  val to: String = "", val resume: Boolean = false, val deadlineMs: Long = 0,
 )
 
 data class Person(val name: String, val country: String, val busy: Boolean)
 
 data class AdjournedGame(
   val id: String, val opponent: String, val country: String, val online: Boolean, val busy: Boolean = false, val result: String = "",
-  val duplicate: Boolean = false, val untimed: Boolean = false,
+  val duplicate: Boolean = false, val untimed: Boolean = false, val turn: CorrTurn = CorrTurn(),
+)
+
+data class CorrTurn(
+  val deadlineMs: Long = 0, val dueAt: Long = 0, val myTurn: Boolean = false, val myScore: Int = 0, val rivalScore: Int = 0,
+  val warned: Boolean = false, val fresh: Boolean = false, val reason: String = "",
+)
+
+data class CorrMove(
+  val code: String, val name: String, val country: String, val kind: String, val word: String, val points: Int, val tiles: Int,
+  val myScore: Int, val rivalScore: Int,
 )
 
 data class Lobby(
@@ -35,7 +45,7 @@ data class Lobby(
 )
 
 sealed interface Proposal {
-  data class Classic(val timeMs: Long, val overtimeMs: Long, val single: Boolean = true, val timed: Boolean = true) : Proposal
+  data class Classic(val timeMs: Long, val overtimeMs: Long, val single: Boolean = true, val timed: Boolean = true, val deadlineMs: Long = 0) : Proposal
   data class Duplicate(val turnMs: Long, val rounds: Int, val live: Boolean) : Proposal
 }
 
@@ -56,6 +66,7 @@ internal sealed interface OnlineEvent {
   data class Tell(val name: String, val country: String, val text: String) : OnlineEvent
   data class Closed(val reason: String) : OnlineEvent
   data class DuplicateOffer(val code: String) : OnlineEvent
+  data class Moved(val move: CorrMove) : OnlineEvent
 }
 
 internal fun hello(token: String): String = message("hello").put("version", ONLINE_PROTOCOL).put("token", token).toString()
@@ -84,7 +95,7 @@ internal fun event(text: String): OnlineEvent? = runCatching { event(JSONObject(
 
 private fun proposal(o: JSONObject, p: Proposal): JSONObject = when (p) {
   is Proposal.Classic -> o.put("mode", "classic").put("timeMs", p.timeMs).put("overtimeMs", p.overtimeMs)
-    .put("void", !p.single).put("untimed", !p.timed)
+    .put("void", !p.single).put("untimed", !p.timed).put("deadlineMs", if (p.timed) 0 else p.deadlineMs)
   is Proposal.Duplicate -> o.put("mode", "duplicate").put("turnMs", p.turnMs).put("rounds", p.rounds).put("live", p.live)
 }
 
@@ -110,6 +121,7 @@ private fun event(o: JSONObject): OnlineEvent? = when (o.getString("t")) {
   "rival" -> OnlineEvent.Rival(o.optBoolean("online"), o.optLong("awayMs"))
   "adjournAsk" -> OnlineEvent.AdjournAsk(o.optString("name"))
   "closed" -> OnlineEvent.Closed(o.optString("reason"))
+  "corrMove" -> OnlineEvent.Moved(corrMove(o))
   else -> null
 }
 
@@ -129,14 +141,27 @@ private fun seeks(a: JSONArray?): List<Seek> = objects(a).map { s ->
   Seek(
     s.getString("id"), s.optString("mode") == "duplicate", s.optString("host"), s.optString("country"), s.optLong("timeMs"),
     s.optLong("overtimeMs"), s.optLong("turnMs"), s.optInt("rounds"), s.optInt("players"), s.optBoolean("mine"),
-    !s.optBoolean("void"), !s.optBoolean("untimed"), s.optString("to"), s.optBoolean("resume"),
+    !s.optBoolean("void"), !s.optBoolean("untimed"), s.optString("to"), s.optBoolean("resume"), s.optLong("deadlineMs"),
   )
 }
 
 private fun adjourned(a: JSONArray?): List<AdjournedGame> = objects(a).map {
   AdjournedGame(
     it.getString("id"), it.optString("opponent"), it.optString("country"), it.optBoolean("online"), it.optBoolean("busy"),
-    it.optString("result"), it.optBoolean("duplicate"), it.optBoolean("untimed"),
+    it.optString("result"), it.optBoolean("duplicate"), it.optBoolean("untimed"), corrTurn(it),
+  )
+}
+
+private fun corrTurn(o: JSONObject): CorrTurn = CorrTurn(
+  o.optLong("deadlineMs"), o.optLong("dueAt"), o.optBoolean("myTurn"), o.optInt("myScore"), o.optInt("rivalScore"),
+  o.optBoolean("warned"), o.optBoolean("fresh"), o.optString("reason"),
+)
+
+private fun corrMove(o: JSONObject): CorrMove {
+  val scores = ints(o.optJSONArray("scores"))
+  return CorrMove(
+    o.optString("code"), o.optString("name"), o.optString("country"), o.optString("kind"), o.optString("word"),
+    o.optInt("points"), o.optInt("tiles"), scores.getOrElse(0) { 0 }, scores.getOrElse(1) { 0 },
   )
 }
 

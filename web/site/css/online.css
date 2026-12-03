@@ -284,3 +284,45 @@
 .efficiency-result { position: absolute; margin-right: 6px; font-size: 13px; font-weight: 800; color: var(--on-surface); white-space: nowrap; pointer-events: none; }
 
 .opens-profile { cursor: pointer; }
+
+.corr-head { align-items: baseline; }
+
+.corr-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--outline-variant); border-radius: 16px; background: var(--c2); color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+
+.corr-card.mine { background: var(--primary-container); border-color: var(--primary); box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
+
+.corr-card.wait { opacity: .78; }
+
+.corr-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.corr-chips { gap: 4px 6px; flex-wrap: wrap; }
+
+.corr-chip { padding: 2px 9px; border-radius: var(--pill); font-size: 12px; font-weight: 700; background: var(--surface-variant); color: var(--on-surface-variant); white-space: nowrap; }
+
+.corr-chip.turn { background: var(--primary); color: var(--on-primary); }
+
+.corr-chip.urgent { background: #B3261E; color: #fff; }
+
+.corr-chip.warn { background: #5C2A12; color: #FFB68A; }
+
+.corr-score { flex: none; font-family: var(--title-font); font-weight: 900; font-size: 20px; white-space: nowrap; }
+
+.corr-score .lead { color: var(--primary); }
+
+.corr-score .dash { opacity: .55; }
+
+.versus { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--c2); min-width: 0; }
+
+.versus-score { font-family: var(--title-font); font-weight: 900; font-size: 18px; white-space: nowrap; }
+
+@media (max-width: 420px) {
+  .corr-score { font-size: 17px; }
+}
+
+.records-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+.record-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--c2); border: 1px solid var(--outline-variant); min-width: 0; }
+
+.record-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.record-value { flex: none; font-family: var(--title-font); font-weight: 900; font-size: 24px; color: var(--primary); }

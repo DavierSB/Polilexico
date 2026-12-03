@@ -22,7 +22,7 @@ export function remindAdjourned(c, allowed) {
 }
 
 function available(a) {
-  return !a.result && (a.online || a.untimed) && !a.busy;
+  return !a.result && !a.untimed && a.online && !a.busy;
 }
 
 function oneDialog(a, onClose) {

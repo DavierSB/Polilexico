@@ -51,6 +51,9 @@ import app.lexico.ui.common.GoneCover
 import app.lexico.ui.common.DuplicateLine
 import app.lexico.ui.common.AdjournedCover
 import app.lexico.ui.common.CLOCK_RUNS
+import app.lexico.ui.common.CorrView
+import app.lexico.ui.common.DEFAULT_DEADLINE
+import app.lexico.ui.common.deadlineLabel
 import app.lexico.ui.common.AccountInput
 import app.lexico.ui.common.AdjournedItem
 import app.lexico.ui.common.ChatEntry
@@ -105,8 +108,8 @@ internal fun NewOnlineClassicRoute(screen: Screen.OnlineNewClassic, lexico: Lexi
   val rival = screen.rival
   val title = rival?.let { "Retar a ${it.name} ${flagOf(it.country)}" } ?: "Buscar clásica"
   InvolvedGate(client, nav) {
-    NewOnlineClassicScreen(title, if (rival == null) "Publicar búsqueda" else "Enviar reto", nav::back) { time, overtime, single, timed ->
-      val proposal = Proposal.Classic(time, overtime, single, timed)
+    NewOnlineClassicScreen(title, if (rival == null) "Publicar búsqueda" else "Enviar reto", nav::back) { time, overtime, single, timed, deadline ->
+      val proposal = Proposal.Classic(time, overtime, single, timed, deadline)
       if (rival == null) client.publish(proposal) else client.challenge(rival, proposal)
       preferOnline(Mode.CLASSIC)
       nav.backTo(Screen.NewClassic)
@@ -252,13 +255,13 @@ internal fun OnlinePanelHost(session: OnlineSession, mode: Mode, online: Online,
     lobby.seeks.filter { it.duplicate == duplicate }.map(::seekItem), classic = !duplicate,
     games = lobby.games.filter { it.duplicate == duplicate }.sortedBy { it.id.hashCode() xor peopleSeed }.map(::gameItem),
     adjourned = lobby.adjourned.filter { it.duplicate == duplicate }
-      .map { AdjournedItem(it.id, it.opponent, it.country, it.online, it.busy, it.result, it.duplicate, it.untimed) },
+      .map(::adjournedItem),
     people = shuffledPeople(lobby.people).map { personItem(it, lobby) },
   )
   ProvidePhotos(online, lobby) {
     ProfileHost(online, ProfileContext(client, composer, nav::go)) {
       AwaitingReconnection(rememberOffline(client) && refused == null) { OnlinePanel(state, panelActions(client, lobby, nav, composer)) }
-      if (room == null) MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer)
+      if (room == null) MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer) { client.resume(it); nav.go(Screen.OnlinePlay) }
     }
   }
 }
@@ -310,13 +313,12 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
   val result = game?.state?.collectAsState()?.value?.result
   val over = result != null
   LaunchedEffect(result?.recordPath) { result?.recordPath?.takeIf { it.isNotEmpty() }?.let(lexico.onlineRecords::add) }
-  val away = if (info.timed) RIVAL_AWAY + RIVAL_CLOCK else RIVAL_AWAY
-  val shown = status ?: ended ?: away.takeUnless { rivalOnline || over } ?: notice
+  val shown = status ?: ended ?: (RIVAL_AWAY + RIVAL_CLOCK).takeUnless { rivalOnline || over || !info.timed } ?: notice
   var adjourning by remember { mutableStateOf(false) }
   game?.let {
     ClassicPlay(
       it, nav, themes, lexico.finishedGames, shown, handOff = false, pausable = false, closeOnLeave = false,
-      watchers = watchers.map(::personItem), onAdjourn = { adjourning = true }, online = true,
+      watchers = watchers.map(::personItem), onAdjourn = { if (info.timed) adjourning = true else { client.park(); nav.back() } }, online = true,
     )
     AdjournDialogs(client, info, over || ended != null, adjourning) { adjourning = false }
   }
@@ -380,7 +382,7 @@ private fun WithChat(client: OnlineClient, info: RoomInfo, content: @Composable 
   val fallback = remember(info.id, list.isEmpty()) { list.filter { it.group == ContactGroup.RIVALS }.randomOrNull() }
   val entry = remember { ChatEntry { composer.write() } }
   CompositionLocalProvider(LocalChat provides entry) {
-    ProfileHost(rememberOnline(), ProfileContext(client, composer, {}, inGame = true)) { content(); MessageDialogs(client, list, fallback, composer) }
+    ProfileHost(rememberOnline(), ProfileContext(client, composer, {}, inGame = true)) { content(); MessageDialogs(client, list, fallback, composer, client::resume) }
   }
 }
 
@@ -479,7 +481,14 @@ internal fun personItem(p: Person): PersonItem = PersonItem(p.name, p.country, p
 internal fun personItem(p: Person, lobby: Lobby): PersonItem = personItem(p).copy(game = gameOf(p, lobby.games), adjourned = adjournedWith(p, lobby)?.id)
 
 internal fun adjournedWith(p: Person, lobby: Lobby): AdjournedGame? =
-  lobby.adjourned.find { !it.duplicate && it.result.isEmpty() && it.opponent == p.name && it.country == p.country }
+  lobby.adjourned.find { !it.duplicate && !it.untimed && it.result.isEmpty() && it.opponent == p.name && it.country == p.country }
+
+private fun adjournedItem(a: AdjournedGame): AdjournedItem = with(a.turn) {
+  AdjournedItem(
+    a.id, a.opponent, a.country, a.online, a.busy, a.result, a.duplicate, a.untimed,
+    CorrView(deadlineMs, dueAt, myTurn, myScore, rivalScore, warned, fresh, reason),
+  )
+}
 
 private fun gameOf(p: Person, games: List<LiveGame>): String? =
   games.find { g -> g.players.zip(g.countries).any { (name, country) -> name == p.name && country == p.country } }?.id
@@ -500,7 +509,8 @@ private fun seekDetail(s: Seek): String =
   else "Clásica · ${classicTime(s)} · ${if (s.single) "Single" else "Void"}"
 
 private fun classicTime(s: Seek): String =
-  if (s.timed) "${Durations.format(s.timeMs)} + ${Durations.format(s.overtimeMs)}" else "Sin tiempo"
+  if (s.timed) "${Durations.format(s.timeMs)} + ${Durations.format(s.overtimeMs)}"
+  else "Correspondencia · ${deadlineLabel(s.deadlineMs.takeIf { it > 0 } ?: DEFAULT_DEADLINE)}"
 
 private fun AccountInput.form(): AccountForm = AccountForm(name, country, password, email)
 

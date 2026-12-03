@@ -20,6 +20,7 @@ type seek struct {
 	Live       bool   `json:"live,omitempty"`
 	Void       bool   `json:"void,omitempty"`
 	Untimed    bool   `json:"untimed,omitempty"`
+	DeadlineMs int64  `json:"deadlineMs,omitempty"`
 	Players    int    `json:"players"`
 	Mine       bool   `json:"mine,omitempty"`
 	hostID     string
@@ -144,7 +145,7 @@ func (h *hub) people() []person {
 	defer h.mu.Unlock()
 	out := make([]person, 0, len(h.online))
 	for id, c := range h.online {
-		out = append(out, person{Name: c.player.Name, Country: c.player.Country, Playing: h.seats[id] != nil})
+		out = append(out, person{Name: c.player.Name, Country: c.player.Country, Playing: h.seats[id] != nil && !isCorrespondence(h.seats[id])})
 	}
 	sort.Slice(out, func(i, j int) bool { return nameKey(out[i].Name) < nameKey(out[j].Name) })
 	return out

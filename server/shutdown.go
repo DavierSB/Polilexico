@@ -31,6 +31,10 @@ func (h *hub) saveRoomNow(r room) bool {
 	case *classicRoom:
 		room.mu.Lock()
 		defer room.mu.Unlock()
+		if room.corr != nil {
+			room.closeAll("")
+			return false
+		}
 		if !room.inPlay() || !h.storeNow(room.snapshot(nil)) {
 			return false
 		}

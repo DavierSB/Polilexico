@@ -17,6 +17,10 @@ func (r *classicRoom) adjourn(s *seat) {
 	if !r.inPlay() {
 		return
 	}
+	if r.corr != nil {
+		r.adjournCorrespondence(s)
+		return
+	}
 	other := r.rival(s)
 	switch {
 	case r.asker == other:
@@ -66,6 +70,10 @@ func (r *classicRoom) replyAdjourn(s *seat, accept bool) {
 }
 
 func (r *classicRoom) awayChanged(s *seat) {
+	if r.corr != nil {
+		r.awayInCorrespondence(s)
+		return
+	}
 	if s.online() {
 		r.cameBack(s)
 		return

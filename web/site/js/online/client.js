@@ -14,6 +14,7 @@ export const ADJOURNED = "Partida aplazada.";
 export const GAME_GONE = "La partida ya no está disponible.";
 
 const EMPTY_LOBBY = { seeks: [], invites: [], people: [], games: [], adjourned: [] };
+const MOVES_SIZE = 10;
 
 class OnlineClient {
   constructor() {
@@ -22,6 +23,7 @@ class OnlineClient {
     this.users = 0;
     this.queued = [];
     this.inbox = [];
+    this.moves = [];
     this.lastTo = null;
     this.declined = new Set();
     this.reset();
@@ -116,6 +118,10 @@ class OnlineClient {
     return this.room && !this.room.watching && !this.finished() && !this.ended;
   }
 
+  inTimedGame() {
+    return !!this.seated() && this.room.timed;
+  }
+
   finished() {
     return !!this.session?.state?.result || this.table?.phase === "finished";
   }
@@ -171,6 +177,22 @@ class OnlineClient {
   leave() {
     this.send({ t: "leave" });
     this.forgetRoom();
+    this.changed();
+  }
+
+  park() {
+    this.send({ t: "park" });
+    this.forgetRoom();
+    this.changed();
+  }
+
+  heardMove(e) {
+    if (this.inTimedGame()) return;
+    this.moves = [...this.moves.filter((m) => m.code !== e.code), { ...e, at: Date.now() }].slice(-MOVES_SIZE);
+  }
+
+  closeMoves() {
+    this.moves = [];
     this.changed();
   }
 
@@ -264,7 +286,7 @@ class OnlineClient {
     const back = this.awaitingRoom && !e.watching;
     this.awaitingRoom = false;
     if (this.room?.id !== e.code) this.forgetRoom();
-    this.room = { id: e.code, duplicate: e.mode === "duplicate", me: e.name, host: e.host, players: e.players ?? [], first: !!e.first, watching: !!e.watching, timed: !e.untimed, hostAway: !!e.hostAway };
+    this.room = { id: e.code, duplicate: e.mode === "duplicate", me: e.name, host: e.host, players: e.players ?? [], first: !!e.first, watching: !!e.watching, timed: !e.untimed, deadlineMs: e.deadlineMs ?? 0, hostAway: !!e.hostAway };
     if (back) this.rejoining = true;
   }
 
@@ -322,6 +344,7 @@ const HANDLERS = {
   record: (c, e) => c.room && (c.record ??= keepTextRecord(e.record, e.gcg, true, c.room.watching).catch(() => null)),
   duplicateOffer: (c, e) => (c.offer = e.code),
   involved: () => involvedDialog(),
+  corrMove: (c, e) => c.heardMove(e),
 };
 
 function key(p) {
@@ -330,7 +353,7 @@ function key(p) {
 
 function proposalFields(p) {
   if (p.duplicate) return { mode: "duplicate", turnMs: p.turnMs, rounds: p.rounds, live: p.live };
-  return { mode: "classic", timeMs: p.timeMs, overtimeMs: p.overtimeMs, void: !p.single, untimed: !p.timed };
+  return { mode: "classic", timeMs: p.timeMs, overtimeMs: p.overtimeMs, void: !p.single, untimed: !p.timed, deadlineMs: p.timed ? 0 : p.deadlineMs };
 }
 
 export const online = new OnlineClient();

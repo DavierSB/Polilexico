@@ -34,6 +34,8 @@ type classicRoom struct {
 	vacantTimer *time.Timer
 	resumed     *adjourned
 	final       finalPass
+	deadlineMs  int64
+	corr        *adjourned
 }
 
 type listener func()
@@ -48,7 +50,7 @@ func newClassicRoom(h *hub, code string, host player, m message, invitee *player
 		r.invitee, r.inviteeTo = invitee.ID, invitee.Name
 	}
 	if r.untimed {
-		r.timeMs, r.overtimeMs = 0, 0
+		r.timeMs, r.overtimeMs, r.deadlineMs = 0, 0, clampDeadline(m.DeadlineMs)
 	}
 	r.expireIn(waitingTTL)
 	return r
@@ -82,7 +84,10 @@ func (r *classicRoom) handle(c *client, m message) {
 	case "chat":
 		relayChat(s, r.seats, m.Text)
 	case "leave":
+		r.resigned(s)
 		r.leave(s)
+	case "park":
+		r.park(s)
 	case "adjourn":
 		r.adjourn(s)
 	case "adjournReply":
@@ -110,7 +115,7 @@ func (r *classicRoom) drop(c *client) {
 func (r *classicRoom) ongoing() (liveGame, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.match == nil || r.match.Game().Status().Over || r.nobodyLeft() {
+	if r.untimed || r.match == nil || r.match.Game().Status().Over || r.nobodyLeft() {
 		return liveGame{}, false
 	}
 	names, countries := seatNames(r.seats)
@@ -122,7 +127,7 @@ func (r *classicRoom) ongoing() (liveGame, bool) {
 func (r *classicRoom) watch(c *client) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.match == nil || r.match.Game().Status().Over || r.nobodyLeft() {
+	if r.untimed || r.match == nil || r.match.Game().Status().Over || r.nobodyLeft() {
 		return false
 	}
 	r.watchers.add(c, r)
@@ -166,7 +171,7 @@ func (r *classicRoom) startBy(*client) {}
 func (r *classicRoom) active() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.match != nil && !r.match.Game().Status().Over
+	return !r.untimed && r.match != nil && !r.match.Game().Status().Over
 }
 
 func (r *classicRoom) finished() bool {
@@ -183,7 +188,7 @@ func (r *classicRoom) listing() (listing, bool) {
 	}
 	host := r.seats[0]
 	return listing{seek: seek{ID: r.code, Mode: modeClassic, Host: host.name, Country: host.player.Country, TimeMs: r.timeMs,
-		OvertimeMs: r.overtimeMs, Void: r.voidMode, Untimed: r.untimed, Players: len(r.seats), To: r.inviteeTo, hostID: host.player.ID},
+		OvertimeMs: r.overtimeMs, Void: r.voidMode, Untimed: r.untimed, DeadlineMs: r.deadlineMs, Players: len(r.seats), To: r.inviteeTo, hostID: host.player.ID},
 		invitee: r.invitee}, true
 }
 
@@ -248,6 +253,9 @@ func (r *classicRoom) start() {
 	r.timer.Stop()
 	m.SetClaims(r.claimsAllowed())
 	r.identify(m)
+	if r.untimed {
+		r.openRecord()
+	}
 }
 
 func (r *classicRoom) identify(m *classic.Match) {
@@ -261,7 +269,11 @@ func (r *classicRoom) claimsAllowed() bool {
 		return false
 	}
 	for _, s := range r.seats {
-		if c := r.hub.clientOf(s.player.ID); c == nil || c.version < claimProtocol {
+		c := r.hub.clientOf(s.player.ID)
+		if c == nil && r.untimed {
+			continue
+		}
+		if c == nil || c.version < claimProtocol {
 			return false
 		}
 	}
@@ -304,7 +316,9 @@ func (r *classicRoom) play(s *seat, input string) {
 	}
 	if _, err := r.match.Play(input); err != nil {
 		s.send(notice("rejected", err.Error()))
+		return
 	}
+	r.moved(s)
 }
 
 func (r *classicRoom) leave(s *seat) {
@@ -332,6 +346,7 @@ func (r *classicRoom) finish() {
 	}
 	r.recorded = true
 	record(r.hub.store, classicResult(r))
+	r.closeRecord()
 	r.expireIn(finishedTTL)
 	r.hub.changed()
 }
@@ -388,7 +403,7 @@ func (r *classicRoom) roomMessage(s *seat) message {
 		names[i] = seated.name
 	}
 	return message{T: "room", Mode: modeClassic, Code: r.code, Name: s.name, Host: r.seats[0].name, Players: names,
-		First: r.first(s), TimeMs: r.timeMs, OvertimeMs: r.overtimeMs, Void: r.voidMode, Untimed: r.untimed}
+		First: r.first(s), TimeMs: r.timeMs, OvertimeMs: r.overtimeMs, Void: r.voidMode, Untimed: r.untimed, DeadlineMs: r.deadlineMs}
 }
 
 func (r *classicRoom) seatOf(playerID string) *seat {

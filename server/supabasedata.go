@@ -73,7 +73,14 @@ func (s *supabaseStore) DropAdjourned(ctx context.Context, id string) error {
 }
 
 func (s *supabaseStore) DueAdjourned(ctx context.Context, before time.Time) ([]adjourned, error) {
-	path := "/rest/v1/adjourned_games?select=*&outcome=eq.&created_at=lt." + url.QueryEscape(before.UTC().Format(time.RFC3339))
+	path := "/rest/v1/adjourned_games?select=*&outcome=eq.&untimed=is.false&created_at=lt." + url.QueryEscape(before.UTC().Format(time.RFC3339))
+	var rows []adjourned
+	err := s.call(ctx, request{method: "GET", path: path}, &rows)
+	return rows, err
+}
+
+func (s *supabaseStore) Correspondence(ctx context.Context) ([]adjourned, error) {
+	path := "/rest/v1/adjourned_games?select=*&outcome=eq.&untimed=is.true&mode=eq." + modeClassic
 	var rows []adjourned
 	err := s.call(ctx, request{method: "GET", path: path}, &rows)
 	return rows, err

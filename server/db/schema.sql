@@ -99,3 +99,14 @@ alter table public.adjourned_games add column after_play boolean not null defaul
 alter table public.adjourned_games add column outcome text not null default '';
 alter table public.adjourned_games add column seen_a boolean not null default false;
 alter table public.adjourned_games add column seen_b boolean not null default false;
+
+alter table public.adjourned_games
+  add column if not exists deadline_ms bigint not null default 0,
+  add column if not exists turn_at text not null default '',
+  add column if not exists strikes_a int not null default 0,
+  add column if not exists strikes_b int not null default 0,
+  add column if not exists score_a int not null default 0,
+  add column if not exists score_b int not null default 0,
+  add column if not exists a_to_move boolean not null default false,
+  add column if not exists moves int not null default 0,
+  add column if not exists reason text not null default '';

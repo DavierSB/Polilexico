@@ -10,7 +10,7 @@ type resumable interface {
 }
 
 func newResumedRoom(h *hub, code string, a adjourned) *classicRoom {
-	m := message{TimeMs: a.TimeMs, OvertimeMs: a.OvertimeMs, Void: a.Void, Untimed: a.Untimed}
+	m := message{TimeMs: a.TimeMs, OvertimeMs: a.OvertimeMs, Void: a.Void, Untimed: a.Untimed, DeadlineMs: a.DeadlineMs}
 	r := newClassicRoom(h, code, player{ID: a.PlayerA, Name: a.NameA, Country: a.CountryA}, m, nil)
 	r.resumed = &a
 	r.seats = append(r.seats, &seat{player: player{ID: a.PlayerB, Name: a.NameB, Country: a.CountryB}, name: a.NameB})
@@ -45,7 +45,9 @@ func (r *classicRoom) newMatch() (*classic.Match, error) {
 		return nil, err
 	}
 	m.Resume()
-	r.hub.forgetAdjourned(r.resumed.ID)
+	if !r.untimed {
+		r.hub.forgetAdjourned(r.resumed.ID)
+	}
 	return m, nil
 }
 
@@ -53,6 +55,10 @@ func (h *hub) resume(c *client, id string) {
 	a, ok := h.findAdjourned(id, c.player.ID)
 	if !ok {
 		c.send(notice("error", "Esa partida aplazada ya no está."))
+		return
+	}
+	if a.correspondence() {
+		h.openCorrespondence(c, a)
 		return
 	}
 	rivalID, rivalName, _ := a.opponentOf(c.player.ID)
