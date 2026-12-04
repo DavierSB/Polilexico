@@ -25,7 +25,7 @@ type rankRow struct {
 	Draws   int    `json:"draws"`
 }
 
-const rankingLimit = 100
+const rankingLimit = 1000
 
 func (s *supabaseStore) SaveTournament(ctx context.Context, t tournament) error {
 	body := tourRow{ID: t.ID, Data: t, Ended: t.Ended != 0, UpdatedAt: nowText()}
