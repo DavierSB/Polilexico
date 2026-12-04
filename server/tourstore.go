@@ -45,7 +45,7 @@ func (s *supabaseStore) Tournaments(ctx context.Context) ([]tournament, error) {
 }
 
 func (s *supabaseStore) Ranking(ctx context.Context, query string) ([]rankRow, error) {
-	path := "/rest/v1/player_ranking?select=name,country,games,wins,losses,draws&order=wins.desc,games.asc&limit=" + strconv.Itoa(rankingLimit)
+	path := "/rest/v1/player_ranking?select=name,country,games,wins,losses,draws&order=wins.desc,games.desc&limit=" + strconv.Itoa(rankingLimit)
 	if q := strings.TrimSpace(query); q != "" {
 		path += "&name=ilike." + url.QueryEscape("*"+q+"*")
 	}
@@ -119,7 +119,7 @@ func rankingOf(rows map[string]*rankRow, query string) []rankRow {
 		if out[i].Wins != out[j].Wins {
 			return out[i].Wins > out[j].Wins
 		}
-		return out[i].Games < out[j].Games
+		return out[i].Games > out[j].Games
 	})
 	return out[:min(len(out), rankingLimit)]
 }
