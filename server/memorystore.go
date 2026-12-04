@@ -25,6 +25,7 @@ type memoryStore struct {
 	backups map[string]string
 	photos  map[string]photo
 	pending map[string]adjourned
+	tours   map[string]tournament
 }
 
 func newMemoryStore() *memoryStore {

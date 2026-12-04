@@ -112,3 +112,26 @@ alter table public.adjourned_games
   add column if not exists reason text not null default '';
 
 alter table public.profiles add column if not exists unranked boolean not null default false;
+
+create table if not exists public.tournaments (
+  id text primary key,
+  data jsonb not null,
+  ended boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.tournaments enable row level security;
+grant all on public.tournaments to service_role;
+
+alter table public.adjourned_games
+  add column if not exists tournament text not null default '',
+  add column if not exists tour_name text not null default '',
+  add column if not exists leg int not null default 0;
+
+create or replace view public.player_ranking with (security_invoker = true) as
+select pr.id as user_id, pr.username as name, pr.country,
+  sum(s.games)::int as games, sum(s.wins)::int as wins, sum(s.losses)::int as losses, sum(s.draws)::int as draws
+from public.profiles pr
+join public.player_stats s on s.user_id = pr.id
+where not pr.unranked
+group by pr.id, pr.username, pr.country;
+grant select on public.player_ranking to service_role;

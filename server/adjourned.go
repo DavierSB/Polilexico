@@ -45,6 +45,9 @@ type adjourned struct {
 	AToMove     bool   `json:"a_to_move"`
 	Moves       int    `json:"moves"`
 	Reason      string `json:"reason"`
+	Tournament  string `json:"tournament,omitempty"`
+	TourName    string `json:"tour_name,omitempty"`
+	Leg         int    `json:"leg,omitempty"`
 }
 
 type adjournedItem struct {
@@ -56,6 +59,9 @@ type adjournedItem struct {
 	Result    string `json:"result,omitempty"`
 	Duplicate bool   `json:"duplicate,omitempty"`
 	Untimed   bool   `json:"untimed,omitempty"`
+	TourID    string `json:"tourId,omitempty"`
+	TourName  string `json:"tourName,omitempty"`
+	Leg       int    `json:"leg,omitempty"`
 	corresponding
 }
 
@@ -201,7 +207,7 @@ func (h *hub) adjournedItems(playerID string) []adjournedItem {
 func (h *hub) itemFor(a adjourned, playerID string) adjournedItem {
 	id, name, country := a.opponentOf(playerID)
 	item := adjournedItem{ID: a.ID, Opponent: name, Country: country, Online: h.online[id] != nil, Busy: !a.Untimed && h.seats[id] != nil,
-		Duplicate: a.Mode == modeDuplicate, Untimed: a.Untimed}
+		Duplicate: a.Mode == modeDuplicate, Untimed: a.Untimed, TourID: a.Tournament, TourName: a.TourName, Leg: a.Leg}
 	if a.correspondence() {
 		item.corresponding = a.viewFor(playerID)
 	}
@@ -237,6 +243,7 @@ func (h *hub) sweep(now time.Time) {
 		h.settle(h.current(a))
 	}
 	h.sweepCorrespondence(ctx, now)
+	h.sweepTournaments(now)
 }
 
 func (h *hub) current(a adjourned) adjourned {

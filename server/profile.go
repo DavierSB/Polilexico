@@ -7,7 +7,7 @@ import (
 
 var errNoPlayer = userError("Ese jugador no existe.")
 
-func profileStats(st store) playerHandler {
+func profileStats(st store, h *hub) playerHandler {
 	return func(w http.ResponseWriter, r *http.Request, _ player) {
 		q := r.URL.Query()
 		p, err := st.Find(r.Context(), q.Get("name"), q.Get("country"))
@@ -16,7 +16,7 @@ func profileStats(st store) playerHandler {
 			return
 		}
 		rows, err := st.Stats(r.Context(), p)
-		reply(w)(map[string]any{"name": p.Name, "country": p.Country, "rows": rows}, err)
+		reply(w)(map[string]any{"name": p.Name, "country": p.Country, "rows": rows, "titles": h.titlesOf(p.ID)}, err)
 	}
 }
 

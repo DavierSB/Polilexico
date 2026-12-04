@@ -267,10 +267,10 @@ func (h *hub) expireSaved(a adjourned) {
 		log.Printf("pasar por plazo %s: %v", a.ID, err)
 		return
 	}
-	h.afterExpiry(a, m)
+	h.afterSaved(a, m, true)
 }
 
-func (h *hub) afterExpiry(a adjourned, m *classic.Match) {
+func (h *hub) afterSaved(a adjourned, m *classic.Match, timeout bool) {
 	save, err := m.Save()
 	if err != nil {
 		log.Printf("guardar %s: %v", a.ID, err)
@@ -283,7 +283,7 @@ func (h *hub) afterExpiry(a adjourned, m *classic.Match) {
 	}
 	a.TurnAt = nowText()
 	h.storeRecord(a)
-	h.tellWaiting(a, m.Game(), true)
+	h.tellWaiting(a, m.Game(), timeout)
 	h.refreshPlayers(a)
 }
 
@@ -291,6 +291,7 @@ func (h *hub) closeSaved(a adjourned, m *classic.Match, res *classic.Result) {
 	a.settle(res)
 	record(h.store, classicResult(settledRoom(a, m)))
 	h.keepAdjourned(a)
+	go h.tourGameOver(a)
 }
 
 func (h *hub) tellWaiting(a adjourned, g *classic.Game, timeout bool) {

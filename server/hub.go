@@ -42,10 +42,11 @@ type hub struct {
 	missed    map[string]bool
 	corrRooms map[string]*classicRoom
 	corrMu    sync.Mutex
+	tours     *tourBook
 }
 
 func newHub(st store) *hub {
-	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}, corrRooms: map[string]*classicRoom{}}
+	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}, corrRooms: map[string]*classicRoom{}, tours: newTourBook(st)}
 }
 
 func (h *hub) serve(w http.ResponseWriter, r *http.Request) {

@@ -210,18 +210,6 @@ func bestPlay(t *testing.T, state message) string {
 	return ""
 }
 
-func engineRack(spaced string) string {
-	var b strings.Builder
-	for _, tile := range strings.Fields(spaced) {
-		if len([]rune(tile)) > 1 {
-			b.WriteString("[" + tile + "]")
-		} else {
-			b.WriteString(tile)
-		}
-	}
-	return b.String()
-}
-
 func TestTwoPlayerDuplicateAdjournsAndResumes(t *testing.T) {
 	srv := newTestServer(t)
 	ana, beto := srv.player(t, "Ana", "CU"), srv.player(t, "Beto", "ES")

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -15,7 +16,9 @@ func main() {
 	}
 	store := openStore(cfg)
 	h := newHub(store)
+	h.loadTournaments(context.Background())
 	go h.sweepForever()
+	go h.tourBotsForever()
 	go adjournOnShutdown(h)
 	log.Printf("escuchando en :%s (%s)", cfg.port, store.Name())
 	log.Fatal(http.ListenAndServe(":"+cfg.port, routes(h, store)))

@@ -113,6 +113,7 @@ func (r *classicRoom) closeRecord() {
 		a.refresh(r.match, save)
 	}
 	a.settle(res)
+	go r.hub.tourGameOver(a)
 	a.SeenA, a.SeenB = a.SeenA || r.seats[0].online(), a.SeenB || r.seats[1].online()
 	if a.SeenA && a.SeenB {
 		r.hub.forgetAdjourned(a.ID)

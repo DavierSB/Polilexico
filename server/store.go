@@ -31,6 +31,9 @@ type store interface {
 	DueAdjourned(ctx context.Context, before time.Time) ([]adjourned, error)
 	Correspondence(ctx context.Context) ([]adjourned, error)
 	Records(ctx context.Context) (records, error)
+	SaveTournament(ctx context.Context, t tournament) error
+	Tournaments(ctx context.Context) ([]tournament, error)
+	Ranking(ctx context.Context, query string) ([]rankRow, error)
 }
 
 type userError string
