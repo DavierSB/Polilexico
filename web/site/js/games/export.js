@@ -281,7 +281,7 @@ function footer(ctx, height, color) {
   ctx.textAlign = "center";
   ctx.fillStyle = color("on-surface-variant");
   ctx.font = "700 30px Mulish, sans-serif";
-  ctx.fillText("Poliléxico · polilexico.github.io", WIDTH / 2, height - FOOTER / 2);
+  ctx.fillText("Poliléxico · polilexico.com", WIDTH / 2, height - FOOTER / 2);
 }
 
 function rounded(ctx, x, y, w, h, r, fill) {

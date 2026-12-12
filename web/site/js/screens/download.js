@@ -1,7 +1,7 @@
 import { h } from "../dom.js";
 import { openDialog } from "../dialogs.js";
 
-export const DOWNLOAD_URL = "https://polilexico.github.io/download";
+export const DOWNLOAD_URL = "https://polilexico.com/download";
 
 const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i;
 const PACKAGE = "app.lexico";

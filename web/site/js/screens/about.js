@@ -2,7 +2,7 @@ import { h } from "../dom.js";
 import { openDialog, actions } from "../dialogs.js";
 
 const SOURCE_URL = "https://github.com/DavierSB/polilexico";
-const SITE_URL = "https://polilexico.github.io/";
+const SITE_URL = "https://polilexico.com/";
 
 const PURPOSE = "El propósito de Poliléxico es ser un espacio multiplataforma gratuito, con todos los recursos necesarios para jugar al Scrabble en cualquiera de sus modalidades, y hacer más fácil y directo el crecimiento de los jugadores de Scrabble.";
 
@@ -25,7 +25,7 @@ export function aboutDialog() {
     h("h2.about-title", {}, "¡Gracias por usar Poliléxico! ", h("span.about-heart", {}, "♥")),
     h("div.stack.about-text", {},
       h("p", {}, PURPOSE),
-      h("p", {}, PLATFORMS[0], link("polilexico.github.io", SITE_URL), PLATFORMS[1]),
+      h("p", {}, PLATFORMS[0], link("polilexico.com", SITE_URL), PLATFORMS[1]),
       CREDITS.map((p) => h("p", {}, p)),
       h("button.about-link", { onclick: authorDialog }, "Acerca del autor"),
       license(),
