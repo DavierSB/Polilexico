@@ -34,11 +34,11 @@ function welcome() {
 async function reachable() {
   const signal = AbortSignal.timeout?.(PROBE_MS);
   if (!signal) return false;
-  const answers = [ask(OLD_PAGE, signal), ask(server() + "/transfer", signal)];
+  const answers = [ask(OLD_PAGE, "HEAD", signal), ask(server() + "/transfer", "GET", signal)];
   return Promise.all(answers).then(() => true, () => false);
 }
 
-async function ask(url, signal) {
-  const response = await fetch(url, { cache: "no-store", signal });
+async function ask(url, method, signal) {
+  const response = await fetch(url, { method, cache: "no-store", signal });
   if (!response.ok || response.redirected) throw new Error(url);
 }
