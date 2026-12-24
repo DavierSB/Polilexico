@@ -1,4 +1,5 @@
 import { setting } from "../settings.js";
+import { barChip, optionsButton } from "../barChip.js";
 import { fitAround } from "../fit.js";
 import { h, replace } from "../dom.js";
 import { icon, bagIcon } from "../icons.js";
@@ -48,7 +49,7 @@ class DuplicateView {
     this.panel = h("div.dup-panel");
     this.buttons = h("div.game-buttons");
     this.notice = h("div.game-notice");
-    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "En pausa"), h("button.btn", { onclick: () => this.session.resume() }, "Seguir")));
+    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "Juego pausado"), h("button.btn", { onclick: () => this.session.resume() }, "Continuar")));
     return h("div.game.duplicate-game", {},
       this.bar,
       h("div.game-board", {}, this.board.el, this.pauseCover),
@@ -135,11 +136,10 @@ class DuplicateView {
     const live = !this.state.finished;
     replace(this.bar,
       h("button.text-btn", { onclick: () => this.options.exit() }, "Salir"),
-      live ? h("button.text-btn", { onclick: () => this.resign() }, "Abandonar") : null,
-      h("span.grow"),
-      live ? h("button.icon-btn", { "aria-label": "Pausa", onclick: () => this.togglePause() }, icon(this.state.paused ? "play" : "pause")) : null,
-      h("button.icon-btn", { "aria-label": "Tema", onclick: themeDialog }, icon("palette")),
-      h("button.text-btn.moves-btn", { onclick: () => movesDialog(this.state.rounds) }, "Movidas"),
+      h("span.grow"), barChip(), h("span.grow"),
+      live ? h("button.icon-btn.pause-btn", { "aria-label": "Pausa", onclick: () => this.togglePause() }, icon(this.state.paused ? "play" : "pause")) : null,
+      h("button.icon-btn.moves-btn", { "aria-label": "Movidas", onclick: () => movesDialog(this.state.rounds) }, icon("moves")),
+      optionsButton([["Tema", themeDialog], live ? ["Abandonar", () => this.resign(), true] : null]),
       h("button.bag-btn", { "aria-label": "Quedan en la bolsa", onclick: () => duplicateBagDialog(this.state.bag) }, bagIcon(this.state.bag.length)),
     );
   }
@@ -184,7 +184,7 @@ class DuplicateView {
     const p = this.placer;
     const s = this.state;
     if (s.phase === "confirming") return replace(this.buttons, confirming(s, () => this.session.cancel()));
-    if (s.phase === "finished") return replace(this.buttons, h("div.end-buttons", {}, endButtons({ recorded: () => this.session.recorded, words: playedWords(s), menu: () => this.options.exit() })));
+    if (s.phase === "finished") return replace(this.buttons, h("div.end-buttons", {}, endButtons({ recorded: () => this.session.recorded, words: playedWords(s), menu: () => this.options.exit(), reviewable: !this.session.poli })));
     if (s.phase !== "playing") return replace(this.buttons);
     replace(this.buttons, moveButtons(
       h("button.btn", { disabled: !this.canPlay() || !p.pending.size, onclick: () => this.play() }, "Jugar"),

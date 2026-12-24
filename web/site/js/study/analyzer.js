@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { typedTile } from "./typing.js";
-import { screenHead } from "../parts.js";
+import { bareHead } from "../parts.js";
 import { call, whenReady } from "../engine.js";
 import { createBoard } from "../board.js";
 import { openDialog, actions } from "../dialogs.js";
@@ -10,10 +10,10 @@ import { face } from "../classic/rack.js";
 import { askBlank } from "../classic/moves.js";
 import { choiceRow, sectionTitle } from "../classic/options.js";
 import { reviewPosition } from "../games/review.js";
+import { candidatesTable } from "../games/reviewParts.js";
 
 const MAX_RACK = 7;
 const BEST = 15;
-const EQUITY_INFO = "El valor de la jugada, considerando su puntuación y lo que queda en la mano.";
 const TARGET_INFO = "Tablero: toca una casilla para poner la flecha (otra vez: vertical) y luego letras; o elige una letra y toca casillas. Toca una ficha del tablero para quitarla.\n\nAtril: toca letras para añadirlas (máx. 7).";
 
 let kept = null;
@@ -28,7 +28,7 @@ export function analyzerScreen(app) {
   const ui = { ed, board, rackRow, notice, panel };
   ui.redraw = () => draw(ui);
   app.append(h("div.analyzer", {},
-    h("div.analyzer-head", {}, screenHead("Analizador", "estudiar", h("button.text-btn", { onclick: () => scoreDialog(ui) }, "Marcador"), h("button.text-btn", { onclick: () => clearAll(ui) }, "Vaciar"))),
+    h("div.analyzer-head", {}, bareHead("Analizador", "estudiar", h("button.text-btn", { onclick: () => scoreDialog(ui) }, "Marcador"), h("button.text-btn", { onclick: () => clearAll(ui) }, "Vaciar"))),
     h("div.analyzer-rack", {}, rackRow, notice),
     h("div.analyzer-board", {}, board.el),
     h("div.analyzer-panel", {}, panel),
@@ -75,17 +75,8 @@ function results(ui) {
       ed.selected?.placement ? h("button.text-btn", { onclick: () => placeCandidate(ui) }, "Ponerla") : null,
       h("button.text-btn", { onclick: () => edit(ui) }, "Editar"),
     ),
-    h("div.moves-scroll", {}, h("table.moves.ranked", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Jugada"), h("th.num", {}, "Puntos"), h("th.num", {}, h("button.text-btn.th-info", { onclick: equityInfo }, "Equity ⓘ")))),
-      h("tbody", {}, ed.result.map((m, n) => h("tr", { class: m === ed.selected ? "active" : "", onclick: () => ((ed.selected = m), ui.redraw()) },
-        h("td.muted", {}, n + 1), h("td", {}, m.text), h("td.num", {}, m.score), h("td.num", {}, m.equity.toFixed(1)),
-      ))),
-    )),
+    h("div.moves-scroll", {}, candidatesTable(ed.result, ed.selected, (m) => ((ed.selected = m), ui.redraw()))),
   ];
-}
-
-function equityInfo() {
-  openDialog((close) => [h("h2", {}, "Equity"), h("p", {}, EQUITY_INFO), actions(h("button.text-btn", { onclick: close }, "Entendido"))]);
 }
 
 function selectTarget(ui, target) {

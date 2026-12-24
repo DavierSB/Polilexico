@@ -7,7 +7,7 @@ const MINE_TEXT = { invalid: "inválida", timeout: "tiempo agotado" };
 export function normalizeDuplicate(raw) {
   const cells = parseBoard(raw.Board);
   const finished = raw.Phase === "finished";
-  const rounds = (raw.Turns ?? []).map((t) => roundOf(t, cells));
+  const rounds = (raw.Turns ?? []).map((t, i) => roundOf(t, roundCells(raw, i) ?? cells));
   const shown = raw.RevealAtEnd && !finished ? rounds.map(assumedRound) : rounds.map(realRound);
   return {
     boardText: raw.Board, cells, phase: raw.Phase, finished,
@@ -16,6 +16,11 @@ export function normalizeDuplicate(raw) {
     paused: raw.Paused && !finished, bag: tokens(raw.Unseen), round: finished ? (raw.Turns ?? []).length : raw.Status.Turn, revealAtEnd: raw.RevealAtEnd,
     rounds: shown, invalidPlays: rounds.filter((r) => r.assumed.invalid).map((r) => ({ number: r.number, ...r.assumed })),
   };
+}
+
+function roundCells(raw, i) {
+  const board = raw.RoundBoards?.[i];
+  return board ? parseBoard(board) : null;
 }
 
 export function totals(rounds) {

@@ -1,4 +1,5 @@
 import { h, replace } from "../dom.js";
+import { compactChip } from "../barChip.js";
 import { icon } from "../icons.js";
 import { confirm, themeDialog } from "../dialogs.js";
 import { formatClock } from "../parts.js";
@@ -51,6 +52,7 @@ function drawBar(ui) {
     s.stage.name === "solving" ? h("button.icon-btn", { "aria-label": "Pausa", onclick: () => s.togglePause() }, icon(s.paused ? "play" : "pause")) : null,
     rulesIconButton("Reglas de Anagrama", ANAGRAM_RULES),
     h("button.icon-btn", { "aria-label": "Tema", onclick: themeDialog }, icon("palette")),
+    compactChip(),
   );
 }
 
@@ -64,7 +66,7 @@ function failed(ui) {
 
 function solving(ui) {
   const s = ui.session;
-  if (s.paused) return h("div.card.pause-card", {}, h("p", {}, "En pausa"), h("button.btn", { onclick: () => s.togglePause() }, "Seguir"));
+  if (s.paused) return h("div.card.pause-card", {}, h("p", {}, "Juego pausado"), h("button.btn", { onclick: () => s.togglePause() }, "Continuar"));
   const p = s.stage.puzzle;
   if (ui.attempt?.puzzle !== p) ui.attempt = { puzzle: p, slots: p.tiles.map(() => null) };
   const card = h("div.word-card");

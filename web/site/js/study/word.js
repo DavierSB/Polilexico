@@ -1,10 +1,12 @@
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
-import { screenHead } from "../parts.js";
+import { bareHead } from "../parts.js";
 import { openDialog, actions } from "../dialogs.js";
 import { upper, show, entry as entryOf, bare, parse } from "./keys.js";
 import { summary, sourceLabel } from "./dictionary.js";
 import { withStudy, chips, label } from "./shell.js";
+import { bottomTabs } from "../screens/tabs.js";
+import { icon } from "../icons.js";
 
 const OUTSIDE = "No está en el léxico de estudio (palabras válidas de hasta 9 letras).";
 const NO_MEANING = "No está en el diccionario sin conexión.";
@@ -16,15 +18,15 @@ export function dictionaryScreen(app, [given]) {
     const current = given ? decodeURIComponent(given) : random();
     const body = h("div.word-screen-body");
     const head = h("div");
-    app.append(h("div.screen.study-screen.word-screen", {}, head, body,
+    app.append(h("div.section.dictionary-section", {}, h("div.screen.study-screen.word-screen", {}, head, body,
       h("div.row.word-actions", {},
-        h("button.btn.outlined.grow", { onclick: () => searchDialog((e) => open(e)) }, "Buscar palabra"),
+        h("button.btn.outlined.grow", { onclick: () => searchDialog((e) => open(e)) }, icon("lookup", 18), "Buscar palabra"),
         h("button.btn.grow", { onclick: () => open(random()) }, "Palabra al azar"),
       ),
-    ));
+    ), bottomTabs("dictionary")));
     const open = (e) => go("diccionario/" + encodeURIComponent(e), true);
     const unit = lexicon.resolve(current);
-    replace(head, screenHead(upper(unit?.head ?? bare(current)), "estudiar"));
+    replace(head, bareHead(upper(unit?.head ?? bare(current)), ""));
     replace(body, unit ? wordCard(unit, lexicon, (e) => open(e)) : looseCard(bare(current), lexicon));
   });
 }

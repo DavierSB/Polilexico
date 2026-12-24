@@ -1,6 +1,7 @@
 import { call, whenReady, unwatch, watch } from "../engine.js";
-import { normalizeDuplicate } from "./state.js";
-import { cueWatcher } from "../sound.js";
+import { cueWatcher, play } from "../sound.js";
+import { load, save } from "../store.js";
+import { normalizeDuplicate, totals } from "./state.js";
 import { keepRecord, countAbandoned } from "../records.js";
 import { readSaved, writeSaved, deleteSaved, newSaveId } from "../savedGames.js";
 
@@ -10,6 +11,28 @@ const TICKING = new Set(["playing", "confirming"]);
 let current = null;
 let closing = null;
 
+export function recordKey(setup) {
+  const kind = setup.poli ? "poliRecord" : "duplicateRecord";
+  return `${kind}.${setup.rounds}_${setup.turnMs}_${checkName(setup)}`;
+}
+
+export function bestFor(setup) {
+  return load(recordKey(setup), 0);
+}
+
+export function efficiencyText(tenths) {
+  return (tenths / 10).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+}
+
+function checkName(setup) {
+  return setup.atEnd ? "end" : setup.single ? "single" : "void";
+}
+
+function efficiencyTenths(state) {
+  const { mine, master } = totals(state.rounds);
+  return master > 0 ? Math.floor((mine * 1000) / master) : 0;
+}
+
 export function currentDuplicate() {
   return current;
 }
@@ -18,6 +41,12 @@ export async function startDuplicate(setup) {
   await whenReady();
   const match = await call("duplicateNew", setup.turnMs, setup.single, setup.atEnd, setup.rounds);
   return adopt(new DuplicateSession(match, setup, newSaveId()));
+}
+
+export async function startPoliDuplicate(setup) {
+  await whenReady();
+  const match = await call("duplicatePoliNew", setup.turnMs, setup.single, setup.atEnd, setup.rounds);
+  return adopt(new DuplicateSession(match, { ...setup, poli: true }, newSaveId()));
 }
 
 export async function openSavedDuplicate(id) {
@@ -41,6 +70,7 @@ class DuplicateSession {
     this.match = match;
     this.setup = setup;
     this.id = id;
+    this.poli = !!setup.poli;
     this.listeners = new Set();
     this.state = null;
     this.ticker = null;
@@ -68,6 +98,7 @@ class DuplicateSession {
     this.state = normalizeDuplicate(raw);
     this.listeners.forEach((fn) => fn(this.state));
     this.tickWhileRunning();
+    this.noteRecord();
     if (changed) this.keep();
   }
 
@@ -77,13 +108,22 @@ class DuplicateSession {
     if (!running && this.ticker) this.stopTicking();
   }
 
+  noteRecord() {
+    if (!this.state.finished || this.submitted) return;
+    this.submitted = true;
+    const tenths = efficiencyTenths(this.state);
+    if (tenths <= bestFor(this.setup)) return;
+    save(recordKey(this.setup), tenths);
+    play("victory");
+  }
+
   stopTicking() {
     clearInterval(this.ticker);
     this.ticker = null;
   }
 
   keep() {
-    if (!this.closing) return this.store();
+    if (!this.closing && !this.poli) return this.store();
   }
 
   async store() {
@@ -120,7 +160,7 @@ class DuplicateSession {
   resign() {
     this.resigned = true;
     deleteSaved(this.id);
-    countAbandoned("duplicate");
+    if (!this.poli) countAbandoned("duplicate");
     return this.close();
   }
 
@@ -135,7 +175,7 @@ class DuplicateSession {
     unwatch(this.match);
     this.listeners.clear();
     if (current === this) current = null;
-    if (this.live() && !this.resigned) await call("duplicatePause", this.match).then(() => this.store(), () => this.store());
+    if (this.live() && !this.resigned && !this.poli) await call("duplicatePause", this.match).then(() => this.store(), () => this.store());
     call("duplicateClose", this.match).catch(() => {});
   }
 }

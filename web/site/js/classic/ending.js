@@ -26,13 +26,13 @@ export function resultPanel(state, names, who, tools) {
   );
 }
 
-export function endButtons({ recorded, endgame = false, retry = null, words = [], picture = null, spread = null, menu }) {
+export function endButtons({ recorded, endgame = false, retry = null, words = [], picture = null, spread = null, menu, reviewable = true }) {
   return [
-    h("button.btn.small", { onclick: () => withRecord(recorded, (id) => go("partida-revision/" + id)) }, "Analizar"),
+    reviewable ? h("button.btn.small", { onclick: () => withRecord(recorded, (id) => go("partida-revision/" + id)) }, "Analizar") : null,
     endgame ? h("button.btn.small", { onclick: () => withRecord(recorded, (id) => go(`partida-revision/${id}/final`)) }, "Analizar final") : null,
     retry ? h("button.btn.small", { onclick: retry }, "Reintentar") : null,
     words.some((s) => s.words.length) ? h("button.btn.small.outlined", { onclick: () => wordsDialog(words) }, "Palabras") : null,
-    h("button.btn.small.outlined", { onclick: () => withRecord(recorded, async (id) => exportDialog(picture, await getRecord(id))) }, "Exportar"),
+    reviewable ? h("button.btn.small.outlined", { onclick: () => withRecord(recorded, async (id) => exportDialog(picture, await getRecord(id))) }, "Exportar") : null,
     spread ? h("button.btn.small.outlined", { onclick: spread }, "Ventaja") : null,
     h("button.btn.small.outlined", { onclick: menu }, "Menú"),
   ];

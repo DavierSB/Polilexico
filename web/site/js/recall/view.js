@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { icon } from "../icons.js";
-import { go } from "../router.js";
+import { back } from "../router.js";
 import { createBoard } from "../board.js";
 import { floatScore } from "../motion.js";
 import { themeDialog } from "../dialogs.js";
@@ -206,7 +206,7 @@ function seriesDone(ui) {
   const chips = s.record ? [[s.record.isNew ? "¡Nuevo récord!" : `Récord: ${s.record.best} ${s.record.best === 1 ? "palabra" : "palabras"}`, s.record.isNew]] : [];
   return [
     resultCard("EN LA SERIE", String(s.recalled), `/ ${s.asked}`, chips, s.asked ? s.recalled / s.asked : 0),
-    h("div.row.result-buttons", {}, h("button.btn.grow", { onclick: () => s.restart() }, "Otra serie"), h("button.btn.outlined.grow", { onclick: () => go("minijuegos") }, "Menú")),
+    h("div.row.result-buttons", {}, h("button.btn.grow", { onclick: () => s.restart() }, "Otra serie"), h("button.btn.outlined.grow", { onclick: () => back("minijuegos") }, "Menú")),
     answerList(s.answers, []),
   ];
 }

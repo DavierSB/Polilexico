@@ -41,6 +41,11 @@ export function rivalOf(c) {
 }
 
 
+export function askHere(c) {
+  const ask = c.adjournAsk;
+  return ask && (!ask.code || ask.code === c.room?.id) ? ask : null;
+}
+
 export function adjournDialog(name) {
   openDialog((close) => [
     h("h2", {}, `${name} propone aplazar`),

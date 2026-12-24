@@ -1,5 +1,5 @@
 import { h, replace } from "../dom.js";
-import { go } from "../router.js";
+import { back, go } from "../router.js";
 import { engineLoading } from "../parts.js";
 import { currentDuplicate, openSavedDuplicate } from "./session.js";
 import { duplicateView } from "./view.js";
@@ -29,7 +29,7 @@ async function open(holder, id, shown) {
   if (shown.left) return session?.close();
   if (!session) return go("duplicada", true);
   shown.session = session;
-  shown.view = duplicateView(session, { exit: () => go(""), resign: () => (session.resign(), go("")) });
+  shown.view = duplicateView(session, { exit: () => back(""), resign: () => (session.resign(), back("")) });
   holder.replaceWith(shown.view.el);
 }
 

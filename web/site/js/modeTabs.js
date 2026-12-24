@@ -1,28 +1,37 @@
 import { h, replace } from "./dom.js";
-import { load, save } from "./store.js";
-import { onlinePanel } from "./online/lobby.js";
 import { onPresence, onlineLabel } from "./online/presence.js";
+import { classicLobby } from "./online/classicLobby.js";
+import { online } from "./online/client.js";
+import { tabRow } from "./screens/tabs.js";
 
-export function modeTabs(mode, bots) {
-  let current = load(`tab.${mode}`, "online");
+const chosenOnline = {};
+
+export function preferOnline(mode) {
+  chosenOnline[mode] = true;
+}
+
+export function modeTabs(mode, local) {
+  const duplicate = mode === "duplicate";
   let panel = null;
-  const onlineTab = h("button.mode-tab", { onclick: () => show("online") }, "En línea");
-  const botsTab = h("button.mode-tab", { onclick: () => show("bots") }, "Local");
   const body = h("div.mode-body");
-  const botsView = bots();
-  const stopPresence = onPresence((n) => (onlineTab.textContent = onlineLabel(n)));
-  const show = (tab) => {
-    current = tab;
-    save(`tab.${mode}`, tab);
-    onlineTab.classList.toggle("on", tab === "online");
-    botsTab.classList.toggle("on", tab === "bots");
+  const localView = local();
+  const show = (remote) => {
+    chosenOnline[mode] = remote;
     panel?.destroy();
-    panel = tab === "online" ? onlinePanel(mode === "duplicate") : null;
-    replace(body, panel ? panel.el : botsView.el);
+    panel = remote ? classicLobby(duplicate, () => tabs.pick(0)) : null;
+    replace(body, panel ? panel.el : localView.el);
   };
-  show(current);
+  const tabs = tabRow(["Local", "En línea"], -1, (i) => show(i === 1));
+  const stopPresence = onPresence((n) => (tabs.buttons[1].firstChild.textContent = onlineLabel(n)));
+  tabs.pick(chosenOnline[mode] === true || hasOwnGame(duplicate) ? 1 : 0);
   return {
-    el: h("div.stack.mode-tabs-wrap", {}, h("div.mode-tabs", { role: "tablist" }, botsTab, onlineTab), body),
-    destroy: () => (stopPresence(), panel?.destroy(), botsView.destroy?.()),
+    el: h("div.mode-tabs-wrap", {}, tabs.el, body),
+    destroy: () => (stopPresence(), panel?.destroy(), localView.destroy?.()),
   };
+}
+
+function hasOwnGame(duplicate) {
+  const room = online.room;
+  const seated = !!room && !room.watching && !!room.duplicate === duplicate;
+  return seated || online.lobby.seeks.some((s) => s.mine && (s.mode === "duplicate") === duplicate);
 }

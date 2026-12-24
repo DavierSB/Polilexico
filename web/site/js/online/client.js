@@ -6,6 +6,7 @@ import { involvedDialog } from "./involved.js";
 import { recordChat } from "./chatLog.js";
 import { keepTextRecord } from "../records.js";
 import { setting } from "../settings.js";
+import { toast } from "../dialogs.js";
 
 const NOTICE_MS = 5000;
 const CHAT_SIZE = 60;
@@ -13,8 +14,9 @@ const LINGER_MS = 15000;
 export const ADJOURNED = "Partida aplazada.";
 export const GAME_GONE = "La partida ya no está disponible.";
 
-const EMPTY_LOBBY = { seeks: [], invites: [], people: [], games: [], adjourned: [] };
+const EMPTY_LOBBY = { seeks: [], invites: [], people: [], games: [], adjourned: [], live: [] };
 const MOVES_SIZE = 10;
+const POPUP_KINDS = ["started", "ending", "final"];
 
 class OnlineClient {
   constructor() {
@@ -26,6 +28,7 @@ class OnlineClient {
     this.moves = [];
     this.lastTo = null;
     this.declined = new Set();
+    this.resumeAsk = null;
     this.reset();
   }
 
@@ -38,6 +41,7 @@ class OnlineClient {
   }
 
   forgetRoom() {
+    this.adjournAsk = this.adjournAsk?.code && this.adjournAsk.code !== this.room?.id ? this.adjournAsk : null;
     this.session?.close();
     this.session = null;
     this.table = null;
@@ -48,7 +52,7 @@ class OnlineClient {
     this.ended = null;
     this.rivalOnline = true;
     this.rivalAwaySince = null;
-    this.adjournAsk = null;
+    this.rivalElsewhere = false;
     this.watchers = [];
     this.chat = [];
   }
@@ -81,7 +85,7 @@ class OnlineClient {
   }
 
   disconnectIfIdle() {
-    if (this.users > 0 || this.seated()) return;
+    if (this.users > 0 || this.seated() || this.hasLive()) return;
     this.shutDown();
   }
 
@@ -120,6 +124,10 @@ class OnlineClient {
 
   inTimedGame() {
     return !!this.seated() && this.room.timed;
+  }
+
+  hasLive() {
+    return this.lobby.live.some((g) => !g.result);
   }
 
   finished() {
@@ -174,6 +182,30 @@ class OnlineClient {
     this.roomAction("resume", id);
   }
 
+  askResume(game) {
+    this.roomAction("resume", game.id);
+    toast(`Solicitud enviada a ${game.opponent}.`);
+  }
+
+  answerResume(accept) {
+    const ask = this.resumeAsk;
+    if (!ask) return;
+    this.resumeAsk = null;
+    if (accept) this.forgetRoom();
+    this.send({ t: "resumeReply", code: ask.code, accept });
+    this.changed();
+  }
+
+  reopen(id) {
+    this.forgetRoom();
+    this.parked = null;
+    this.roomAction("join", id);
+  }
+
+  isLive(code) {
+    return this.lobby.live.some((g) => g.id === code) || this.moves.some((m) => m.code === code && m.live);
+  }
+
   leave() {
     this.send({ t: "leave" });
     this.forgetRoom();
@@ -187,7 +219,8 @@ class OnlineClient {
   }
 
   heardMove(e) {
-    if (this.inTimedGame()) return;
+    if (e.live && e.code === this.room?.id) return;
+    if (!e.live && this.inTimedGame()) return;
     this.moves = [...this.moves.filter((m) => m.code !== e.code), { ...e, at: Date.now() }].slice(-MOVES_SIZE);
   }
 
@@ -215,8 +248,9 @@ class OnlineClient {
   }
 
   answerAdjourn(accept) {
+    const code = this.adjournAsk?.code ?? "";
     this.adjournAsk = null;
-    this.send({ t: "adjournReply", accept });
+    this.send({ t: "adjournReply", code, accept });
     this.changed();
   }
 
@@ -254,7 +288,9 @@ class OnlineClient {
   }
 
   heardLobby(e) {
-    this.lobby = { seeks: e.seeks ?? [], invites: e.invites ?? [], people: e.people ?? [], games: e.games ?? [], adjourned: e.adjourned ?? [] };
+    const at = Date.now();
+    const live = (e.liveSeats ?? []).map((g) => ({ ...g, at }));
+    this.lobby = { seeks: e.seeks ?? [], invites: e.invites ?? [], people: e.people ?? [], games: e.games ?? [], adjourned: e.adjourned ?? [], live };
     if (this.awaitingRoom && this.seated()) this.ended = GAME_GONE;
     this.awaitingRoom = false;
     if (setting("noChallenges")) this.refuseInvites();
@@ -333,9 +369,12 @@ const HANDLERS = {
   rejected: (c, e) => c.flash(e.reason),
   rival: (c, e) => {
     c.rivalOnline = !!e.online;
+    c.rivalElsewhere = !!e.online && !!e.elsewhere;
     c.rivalAwaySince = e.online ? null : Date.now() - (e.awayMs ?? 0);
   },
-  adjournAsk: (c, e) => (c.adjournAsk = e.name),
+  adjournAsk: (c, e) => (c.adjournAsk = { name: e.name, code: e.code ?? "" }),
+  resumeAsk: (c, e) => (c.resumeAsk = { name: e.name, country: e.country ?? "", code: e.code }),
+  resumeReply: (c, e) => toast(`${e.name} no quiere retomar ahora.`),
   closed: (c, e) => c.closed(e.reason),
   chat: (c, e) => !c.ignoringAll() && c.heard({ from: e.name, text: e.text, room: true }),
   tell: (c, e) => !c.ignoringAll() && !c.ignored().includes(key(e)) && c.heard({ from: e.name, country: e.country, text: e.text, private: true }),
@@ -345,7 +384,14 @@ const HANDLERS = {
   duplicateOffer: (c, e) => (c.offer = e.code),
   involved: () => involvedDialog(),
   corrMove: (c, e) => c.heardMove(e),
+  tourNotice: (c, e) => tourNotice(c, e),
 };
+
+function tourNotice(c, e) {
+  c.tourTick = (c.tourTick ?? 0) + 1;
+  if (POPUP_KINDS.includes(e.kind)) c.tourPopups = [...(c.tourPopups ?? []), e];
+  else toast(e.text);
+}
 
 function key(p) {
   return (p.name ?? "").toLowerCase() + "|" + (p.country ?? "");

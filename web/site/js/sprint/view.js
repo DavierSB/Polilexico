@@ -1,4 +1,5 @@
 import { setting } from "../settings.js";
+import { barChip } from "../barChip.js";
 import { fitAround } from "../fit.js";
 import { h, replace } from "../dom.js";
 import { icon } from "../icons.js";
@@ -55,7 +56,7 @@ class SprintView {
     this.buttons = h("div.game-buttons");
     this.results = h("div.stack.sprint-results");
     this.lives = h("div.dup-score.sprint-lives");
-    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "En pausa"), h("button.btn", { onclick: () => this.session.resume() }, "Seguir")));
+    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "Juego pausado"), h("button.btn", { onclick: () => this.session.resume() }, "Continuar")));
     return h("div.game.sprint-game", {},
       this.bar,
       this.boardArea,
@@ -125,7 +126,7 @@ class SprintView {
     const live = this.state.phase !== "finished";
     replace(this.bar,
       h("button.text-btn", { onclick: () => this.options.exit() }, "Salir"),
-      h("span.bar-title.grow", {}, "Scrabble Sprint"),
+      h("span.grow"), barChip(), h("span.grow.sprint-gap"),
       live ? h("button.icon-btn", { "aria-label": "Pausa", onclick: () => (this.state.paused ? this.session.resume() : this.session.pause()) }, icon(this.state.paused ? "play" : "pause")) : null,
       rulesIconButton("Reglas de Scrabble Sprint", SPRINT_RULES),
       h("button.icon-btn", { "aria-label": "Tema", onclick: themeDialog }, icon("palette")),

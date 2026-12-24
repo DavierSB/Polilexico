@@ -1,8 +1,12 @@
+@font-face { font-family: "Roboto"; font-weight: 100 900; src: url("../fonts/roboto.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Mulish"; font-weight: 400; src: url("../fonts/mulish_regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Mulish"; font-weight: 600; src: url("../fonts/mulish_semibold.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mulish"; font-weight: 700; src: url("../fonts/mulish_bold.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mulish"; font-weight: 800; src: url("../fonts/mulish_extrabold.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Mulish"; font-weight: 900; src: url("../fonts/mulish_black.ttf") format("truetype"); font-display: swap; }
 
 :root {
+  --app-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --gutter: 16px;
   --radius: 14px;
   --pill: 999px;
@@ -21,6 +25,8 @@
 
 html, body { margin: 0; height: 100%; }
 
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+
 body {
   background: var(--bg);
   color: var(--on-surface);
@@ -31,9 +37,9 @@ body {
   overflow-x: clip;
 }
 
-#app { min-height: 100dvh; }
+#app { min-height: var(--app-h); }
 
-.intro { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: var(--gutter); text-align: center; color: var(--on-surface, #FFF1D6); }
+.intro { min-height: var(--app-h); display: grid; place-content: center; justify-items: center; gap: 8px; padding: var(--gutter); text-align: center; color: var(--on-surface, #FFF1D6); }
 .intro p { margin: 0; opacity: .7; }
 
 h1, h2, h3 { font-family: var(--title-font); font-weight: 900; margin: 0; }

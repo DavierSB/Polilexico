@@ -20,8 +20,9 @@ import { account } from "./api.js";
 import { online } from "./client.js";
 import { lookUp } from "../study/lookup.js";
 import { MASTER, standings, placeOf, leftMs } from "./table.js";
-import { chatButton, watchersButton } from "./tell.js";
-import { adjournConfirm, adjournDialog, watchAway, rivalOf, watchingNotice } from "./adjourn.js";
+import { watchersButton } from "./tell.js";
+import { barChip, optionsButton } from "../barChip.js";
+import { adjournConfirm, adjournDialog, askHere, watchAway, rivalOf, watchingNotice } from "./adjourn.js";
 import { percentChartDialog } from "./percentChart.js";
 import { writeMessage, ROOM_CONTACT } from "./messages.js";
 import { confetti } from "../confetti.js";
@@ -87,8 +88,9 @@ class RoomView {
     if (c.ended && c.ended !== this.lastEnded) closedDialog(c.ended);
     this.lastEnded = c.ended;
     watchingNotice(c);
-    if (c.adjournAsk && c.adjournAsk !== this.adjournAsk) adjournDialog(c.adjournAsk);
-    this.adjournAsk = c.adjournAsk;
+    const ask = askHere(c);
+    if (ask && ask !== this.adjournAsk) adjournDialog(ask.name);
+    this.adjournAsk = ask;
     if (c.room?.players.length === 2) watchAway(this.away, c);
     if (!c.table || c.table === this.t) return;
     const previous = this.t;
@@ -151,15 +153,17 @@ class RoomView {
     const moves = () => movesDialog(roundsOf(t, this.watching), this.watching ? "Mejor" : "Tú");
     replace(this.bar,
       h("button.text-btn", { onclick: () => this.exit() }, "Salir"),
-      adjourn ? h("button.text-btn", { onclick: () => adjournConfirm(rivalOf(online), online.rivalOnline) }, "Aplazar") : null,
-      live && !pair ? h("button.text-btn", { onclick: () => this.abandon() }, "Abandonar") : null,
-      h("span.grow"),
-      watchers.length ? null : h("button.icon-btn", { "aria-label": "Tema", onclick: themeDialog }, icon("palette")),
       watchersButton(watchers),
-      this.watching ? chatButton(() => writeMessage()) : null,
-      h("button.icon-btn", { "aria-label": "Evolución", onclick: () => percentChartDialog(t, t.me, true) }, icon("chart")),
-      t.phase === "finished" && !this.watching ? h("button.text-btn", { onclick: () => this.standingsDialog() }, "Posiciones") : null,
-      adjourn ? h("button.icon-btn", { "aria-label": "Movidas", onclick: moves }, icon("moves")) : h("button.text-btn.moves-btn", { onclick: moves }, "Movidas"),
+      h("span.grow"), barChip(), h("span.grow"),
+      h("button.icon-btn.moves-btn", { "aria-label": "Movidas", onclick: moves }, icon("moves")),
+      optionsButton([
+        ["Tema", themeDialog],
+        this.watching ? ["Mensaje", () => writeMessage()] : null,
+        t.phase === "finished" && !this.watching ? ["Posiciones", () => this.standingsDialog()] : null,
+        ["Evolución", () => percentChartDialog(t, t.me, true)],
+        adjourn ? ["Aplazar", () => adjournConfirm(rivalOf(online), online.rivalOnline)] : null,
+        live && !pair ? ["Abandonar", () => this.abandon(), true] : null,
+      ]),
       h("button.bag-btn", { "aria-label": "Quedan en la bolsa", onclick: () => duplicateBagDialog(t.unseen) }, bagIcon(t.unseen.length)),
     );
   }

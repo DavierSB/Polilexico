@@ -59,11 +59,11 @@ function paintFill(slider) {
 }
 
 function seconds(ms) {
-  return `${(ms / 1000).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+  return `${(ms / 1000).toFixed(1)} s`;
 }
 
 function begin(form) {
   save("recallForm", form);
   current = new RecallSession({ ...form });
-  go("recuerdas-partida");
+  go("recuerdas-partida", true);
 }

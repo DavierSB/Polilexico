@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
-import { screenHead, engineGate } from "../parts.js";
+import { screenHead, bareHead, engineGate } from "../parts.js";
 import { confirm } from "../dialogs.js";
 import { load, save } from "../store.js";
 import { withStudy, label, chips, dotted, big, progressBar } from "./shell.js";
@@ -116,7 +116,7 @@ export function studyScreen(app, [id]) {
     const line = h("div.row");
     const body = h("div.word-screen-body");
     const buttons = h("div.row.word-actions");
-    app.append(h("div.screen.study-screen.word-screen", {}, screenHead(list.name, "lista/" + encodeURIComponent(id)), line, body, buttons));
+    app.append(h("div.screen.study-screen.word-screen", {}, bareHead(list.name, "lista/" + encodeURIComponent(id)), line, body, buttons));
     const move = (to) => {
       state.at = ((to % list.members.length) + list.members.length) % list.members.length;
       saveList(list.with({ studied: state.at, used: Date.now() }));

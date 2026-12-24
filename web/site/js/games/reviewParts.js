@@ -5,6 +5,8 @@ import { fullBag, tokens, parseBoard, BLANK } from "../tiles.js";
 import { infoButton } from "../classic/options.js";
 import { alias } from "./list.js";
 import { moveCell } from "../classic/moves.js";
+import { icon } from "../icons.js";
+import { lookUpWord } from "../study/lookup.js";
 
 const RACK = 7;
 const INVALID = /^\(Inválida (\S+ \S+):.*\)$/;
@@ -87,13 +89,25 @@ export function candidatesTable(moves, selected, choose) {
   if (!moves.length) return h("p.muted", {}, "Sin jugadas.");
   const column = valueColumn(moves);
   return h("table.moves.ranked", {},
-    h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Jugada"), h("th.num", {}, "Puntos"), column ? h("th.num", {}, h("span.row.value-th", {}, column.title, infoButton(column.title, column.info))) : null)),
+    h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Jugada"), h("th.num", {}, "Puntos"), column ? h("th.num", {}, h("span.row.value-th", {}, column.title, infoButton(column.title, column.info))) : null, h("th.lookup-cell"))),
     h("tbody", {}, moves.map((m, n) => h("tr", { class: rowClass(m, selected), onclick: () => choose(m) },
       h("td.muted", {}, n + 1),
       h("td", {}, h("span.row.move-with-tags", {}, h("span", {}, m.text), m.note ? h("span.move-note", {}, m.note) : null)),
       h("td.num", {}, m.score),
-      column ? h("td.num", {}, valueText(m)) : null))),
+      column ? h("td.num", {}, valueText(m)) : null,
+      h("td.lookup-cell", {}, lookupButton(m.text))))),
   );
+}
+
+function lookupButton(play) {
+  const word = playedWord(play);
+  return word ? h("button.icon-btn.play-lookup", { "aria-label": "Ver en el diccionario", onclick: (e) => (e.stopPropagation(), lookUpWord(word)) }, icon("lookup")) : null;
+}
+
+function playedWord(play) {
+  if (!parsePlacement(play)) return null;
+  const word = play.trim().split(/\s+/)[1];
+  return /^\p{L}+$/u.test(word ?? "") ? word : null;
 }
 
 function rowClass(m, selected) {

@@ -1,3 +1,4 @@
+import { h } from "./dom.js";
 const MIN_SCALE = 0.6;
 const STEP = 0.01;
 const LAPTOP = "(min-width: 900px) and (min-aspect-ratio: 1/1)";
@@ -11,6 +12,26 @@ export function fitAround(root, board) {
     const room = window.innerHeight - board.getBoundingClientRect().height - padding(style) - gaps;
     zoomAll(parts, scaleFor(room, natural));
   });
+}
+
+export function fitScroll(...children) {
+  const inner = h("div.fit-inner", {}, children);
+  const box = h("div.setup-scroll", {}, inner);
+  const fit = () => fitInner(box, inner);
+  const resize = new ResizeObserver(() => requestAnimationFrame(fit));
+  resize.observe(box);
+  resize.observe(inner);
+  return box;
+}
+
+function fitInner(box, inner) {
+  if (!box.isConnected) return;
+  if (matchMedia(LAPTOP).matches) return (inner.style.zoom = "");
+  const now = parseFloat(inner.style.zoom) || 1;
+  const needed = inner.getBoundingClientRect().height;
+  if (needed <= 0) return;
+  const wanted = Math.min(1, Math.max(MIN_SCALE, (now * box.clientHeight) / needed));
+  if (Math.abs(now - wanted) > STEP) inner.style.zoom = String(wanted);
 }
 
 export function fitColumn(root) {

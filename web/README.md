@@ -12,6 +12,7 @@ web/
 ├── build.sh            arma build/site: copia site/, compila el motor y lo parte en trozos
 ├── wasm/               el puente Go → JavaScript (módulo lexico/web/wasm)
 │   └── slim/           sustitutos de macondo para la compilación web (go build -overlay)
+├── legacy/             lo que sirve polilexico.github.io: redirección y traspaso de datos
 ├── test/               comparan la puntuación y la lectura en línea de JavaScript con el motor
 └── site/               lo que se publica
     ├── index.html
@@ -94,3 +95,9 @@ peticiones de cualquier origen ([`server/cors.go`](../server/cors.go)).
 Windows no dibuja los emojis de banderas: muestra las dos letras del país. Si el navegador no las dibuja,
 `js/flags.js` carga `fonts/twemoji_flags.woff2` (de [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill),
 MIT; dibujos de [Twemoji](https://github.com/twitter/twemoji), CC-BY 4.0), que solo cubre los caracteres de banderas.
+
+## Tipografías
+
+La web usa las mismas letras que la app: [Mulish](https://github.com/googlefonts/mulish)
+(`fonts/mulish_*.ttf`, SIL Open Font License 1.1) para títulos y fichas, y
+[Roboto](https://fonts.google.com/specimen/Roboto) (`fonts/roboto.woff2`, Apache 2.0) para el texto.

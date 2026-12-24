@@ -53,7 +53,7 @@ async function begin(form, button) {
   button.disabled = true;
   try {
     await startSprint(setup);
-    go("sprint-partida");
+    go("sprint-partida", true);
   } catch (e) {
     toast(e.message);
     button.disabled = false;

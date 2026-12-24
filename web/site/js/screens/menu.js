@@ -4,13 +4,9 @@ import { screenHead, engineGate } from "../parts.js";
 import { homeFrame } from "./home.js";
 
 const MENUS = {
-  minijuegos: {
-    title: "Minijuegos",
-    entries: [["Scrabble Sprint", "sprint"], ["Finales", "finales"], ["¿Cuántas recuerdas?", "recuerdas"], ["Anagrama", "anagrama"]],
-  },
   estudiar: {
     title: "Estudiar",
-    entries: [["Listas", "listas"], ["Diccionario", "diccionario"], ["Anagramador", "anagramador"], ["Analizador", "analizador"]],
+    entries: [["Listas", "listas"], ["Anagramador", "anagramador"], ["Analizador", "analizador"]],
   },
 };
 

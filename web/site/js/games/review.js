@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
-import { screenHead, engineLoading } from "../parts.js";
+import { bareHead, engineLoading } from "../parts.js";
 import { call, whenReady } from "../engine.js";
 import { createBoard } from "../board.js";
 import { openDialog, actions, themeDialog, toast } from "../dialogs.js";
@@ -8,6 +8,7 @@ import { parseBoard, tokens } from "../tiles.js";
 import { at } from "../placement.js";
 import { face } from "../classic/rack.js";
 import { getRecord } from "../records.js";
+import { recordGame } from "../online/records.js";
 import { canRetryRecord, retryRecord } from "../classic/session.js";
 import { savedSetup } from "../classic/endgame.js";
 import { lookUp } from "../study/lookup.js";
@@ -34,6 +35,10 @@ export function reviewScreen(app, [id, at]) {
   return reviewOf(app, (holder, ui) => openRecord(holder, id, ui, at === "final"));
 }
 
+export function recordGameScreen(app, [id]) {
+  return reviewOf(app, (holder, ui) => openRecordGame(holder, id, ui));
+}
+
 export function positionReviewScreen(app) {
   const position = pendingPosition;
   if (!position) return go("analizador", true);
@@ -55,12 +60,31 @@ async function openRecord(holder, id, ui, atEndgame) {
   const record = await getRecord(id).catch(() => null);
   if (!record) return go("", true);
   ui.back = "terminadas/" + folderOf(record);
+  return showRecord(holder, record, ui, atEndgame, loading);
+}
+
+async function openRecordGame(holder, id, ui) {
+  const loading = engineLoading();
+  replace(holder, loading.card);
+  ui.back = "personas";
+  try {
+    return await showRecord(holder, await recordGame(id), ui, false, loading);
+  } catch (e) {
+    loading.stop();
+    if (!holder.isConnected) return null;
+    toast(e.message);
+    go("personas", true);
+  }
+}
+
+async function showRecord(holder, record, ui, atEndgame, loading) {
   await whenReady();
   ui.text = record.text;
   ui.record = record;
   ui.game = await call("reviewOpen", record.text);
   ui.replayable = ui.game.Mode === "endgame" && await canRetryRecord(record);
   loading.stop();
+  if (!holder.isConnected) return null;
   ui.classic = ui.game.Mode !== "duplicate";
   ui.opponent = ui.game.Mode === "duplicate" ? "Máster" : alias(ui.game.Opponent);
   Object.assign(ui, reviewPlayers(ui.game, record, ui.opponent));
@@ -134,7 +158,7 @@ function openingDialog(ui) {
   chartDialog(ui, (close) => h("div.stack.opening-choices", {},
     endgame >= 0 ? h("button.btn.block", { onclick: () => (close(), goTo(ui, ui.game.StartTurn ?? 0)) }, "Analizar partida") : null,
     endgame >= 0 ? h("button.btn.block", { onclick: () => (close(), goTo(ui, endgame)) }, "Analizar final") : null,
-    ui.replayable ? h("button.btn.block", { onclick: () => (close(), replay(ui)) }, "Volver a jugar") : null,
+    endgame >= 0 && ui.replayable ? h("button.btn.block", { onclick: () => (close(), replay(ui)) }, "Volver a jugar") : null,
     h("button.btn.block.outlined", { onclick: () => (close(), exportDialog(null, ui.record)) }, "Exportar"),
   ));
 }
@@ -162,7 +186,7 @@ function turn(ui) {
 
 function draw(ui) {
   const t = turn(ui);
-  replace(ui.head, screenHead(titleOf(ui, t), ui.back, bagButton(ui, t)), ui.position ? null : headTools(ui));
+  replace(ui.head, bareHead(titleOf(ui, t), ui.back, ui.position ? null : headTools(ui), bagButton(ui, t)));
   if (t.Endgame) return drawEndgame(ui, t);
   closeExplorer(ui);
   const page = pageFor(ui, t);
@@ -272,15 +296,11 @@ function bagButton(ui, t) {
 }
 
 function headTools(ui) {
-  return h("div.row.review-tools", {},
-    toolButton("moves", "Movidas", () => reviewMovesDialog(ui, (i) => goTo(ui, i))),
-    toolButton("chart", ui.classic ? "Ventaja" : "Eficiencia", () => chartDialog(ui)),
-    toolButton("palette", "Tema", themeDialog),
-  );
-}
-
-function toolButton(name, label, onclick) {
-  return h("button.review-tool", { onclick }, icon(name, 18), label);
+  return [
+    h("button.text-btn", { onclick: () => reviewMovesDialog(ui, (i) => goTo(ui, i)) }, "Movidas"),
+    h("button.icon-btn", { "aria-label": "Tema", onclick: themeDialog }, icon("palette")),
+    h("button.icon-btn", { "aria-label": ui.classic ? "Ventaja" : "Eficiencia", onclick: () => chartDialog(ui) }, icon("chart")),
+  ];
 }
 
 function select(ui, m) {

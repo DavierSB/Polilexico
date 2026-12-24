@@ -30,10 +30,12 @@ type duplicateState struct {
 	MaxRounds   int
 	CueCount    int
 	Cue         string
+	RoundBoards []string
 }
 
 func registerDuplicate() {
 	handlers["duplicateNew"] = duplicateNew
+	handlers["duplicatePoliNew"] = duplicatePoliNew
 	handlers["duplicateLoad"] = duplicateLoad
 	handlers["duplicateRead"] = duplicateRead
 	handlers["duplicateShowRack"] = duplicateShowRack
@@ -49,6 +51,12 @@ func registerDuplicate() {
 func duplicateNew(args []json.RawMessage) (any, error) {
 	return open(func(l *listener) (duplicateMatch, error) {
 		return duplicate.NewMatch(number(args, 0), flag(args, 1), flag(args, 2), int(number(args, 3)), l)
+	})
+}
+
+func duplicatePoliNew(args []json.RawMessage) (any, error) {
+	return open(func(l *listener) (duplicateMatch, error) {
+		return duplicate.NewPoliMatch(number(args, 0), flag(args, 1), flag(args, 2), int(number(args, 3)), l)
 	})
 }
 
@@ -95,8 +103,16 @@ func readDuplicate(m duplicateMatch) duplicateState {
 		Proposal: m.Proposal(), TurnMs: m.TurnMs(), RemainingMs: m.TurnRemainingMs(), CancelMs: m.CancelRemainingMs(),
 		LastError: m.LastError(), Paused: m.Paused(), Status: g.Status(), Turns: duplicateTurns(g), Result: g.Result(),
 		RevealAtEnd: g.RevealAtEnd(), SingleCheck: g.InvalidPlayLosesTurn(), MaxRounds: g.MaxRounds(),
-		CueCount: m.CueCount(), Cue: m.Cue(),
+		CueCount: m.CueCount(), Cue: m.Cue(), RoundBoards: roundBoards(g),
 	}
+}
+
+func roundBoards(g *duplicate.Game) []string {
+	boards := make([]string, 0, g.TurnCount())
+	for i := 0; i < g.TurnCount(); i++ {
+		boards = append(boards, g.RoundBoard(i))
+	}
+	return boards
 }
 
 func duplicateTurns(g *duplicate.Game) []*duplicate.Turn {

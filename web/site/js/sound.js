@@ -7,7 +7,7 @@ const SOUNDS = {
   correct: ["material_state_change_confirm_up", 1],
   miss: ["material_state_change_confirm_up", 0.8],
   wrong: ["material_alert_error_01", 1],
-  opponent: ["material_ui_tap_variant_01", 1],
+  opponent: ["material_notification_simple_01", 1],
   victory: ["material_hero_decorative_celebration_01", 1],
   game_over: ["material_hero_simple_celebration_01", 1],
 };

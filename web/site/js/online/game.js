@@ -2,7 +2,7 @@ import { h, replace } from "../dom.js";
 import { lobbyRoute } from "./lobby.js";
 import { go } from "../router.js";
 import { openDialog, actions, toast, confirm } from "../dialogs.js";
-import { watchAway, adjournConfirm, adjournDialog, rivalOf, watchingNotice } from "./adjourn.js";
+import { watchAway, adjournConfirm, adjournDialog, askHere, rivalOf, watchingNotice } from "./adjourn.js";
 import { account } from "./api.js";
 import { online, ADJOURNED, GAME_GONE } from "./client.js";
 import { gameView } from "../classic/view.js";
@@ -16,6 +16,7 @@ const GONE_MS = 2500;
 const CLOCK_RUNS = "Tu reloj sigue corriendo.";
 const RIVAL_AWAY = "Tu rival se desconectó.";
 const RIVAL_CLOCK = " Su reloj sigue corriendo.";
+const RIVAL_ELSEWHERE = "Tu rival está en otra partida.";
 
 export function onlineGameScreen(app) {
   if (!account()) return go("cuenta", true);
@@ -41,8 +42,9 @@ function update(screen, c) {
   screen.notice = c.notice;
   if (c.ended && c.ended !== screen.ended && c.ended !== ADJOURNED && c.ended !== GAME_GONE && !c.room?.watching) closedDialog(c.ended);
   screen.ended = c.ended;
-  if (c.adjournAsk && c.adjournAsk !== screen.adjournAsk) adjournDialog(c.adjournAsk);
-  screen.adjournAsk = c.adjournAsk;
+  const ask = askHere(c);
+  if (ask && ask !== screen.adjournAsk) adjournDialog(ask.name);
+  screen.adjournAsk = ask;
   screen.view?.setWatchers(c.watchers);
   drawCover(screen, c);
   watchingNotice(c);
@@ -51,7 +53,8 @@ function update(screen, c) {
 }
 
 function noticeOf(c) {
-  if (c.status || c.ended || c.rivalOnline || c.finished() || c.room?.watching || !c.room?.timed) return null;
+  if (c.status || c.ended || c.finished() || c.room?.watching || !c.room?.timed) return null;
+  if (c.rivalOnline) return c.rivalElsewhere ? RIVAL_ELSEWHERE : null;
   return c.room?.timed ? RIVAL_AWAY + RIVAL_CLOCK : RIVAL_AWAY;
 }
 

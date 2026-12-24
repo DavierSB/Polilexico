@@ -5,12 +5,14 @@ import { nameFlag, initialAvatar, flag } from "../parts.js";
 import { icon } from "../icons.js";
 import { openDialog, actions, confirm, toast } from "../dialogs.js";
 import { account, request, token, server, logOut, renamed } from "./api.js";
-import { countryName, countries } from "./countries.js";
+import { countryName } from "./countries.js";
+import { countryField } from "./countryField.js";
 import { online } from "./client.js";
 import { writeMessage, messagesButton } from "./messages.js";
 import { onlineBlock } from "../games/stats.js";
 import { zoomable } from "./photoZoom.js";
 import { recordsButton } from "./records.js";
+import { deleteButton } from "./recovery.js";
 
 const PHOTO_SIDE = 512;
 const MAX_BYTES = 150000;
@@ -119,6 +121,7 @@ function profileView(ui) {
       h("button.btn.outlined.grow", { onclick: () => statsDialog() }, "Estadísticas"),
       h("button.btn.grow", { onclick: () => ((ui.editing = true), (ui.notice = null), ui.draw()) }, "Editar")),
     h("button.text-btn.block", { onclick: () => leave() }, "Cerrar sesión"),
+    deleteButton({ name: d.name, country: d.country }, signOut),
   ];
 }
 
@@ -132,8 +135,8 @@ function editFields(ui) {
     h("div.row.photo-buttons", {}, file,
       h("button.text-btn", { onclick: () => file.click() }, ui.hasPhoto ? "Cambiar foto" : "Poner foto"),
       ui.hasPhoto ? h("button.text-btn", { onclick: () => removePhoto(() => checkPhoto(ui), (m) => ((ui.notice = m), ui.draw())) }, "Quitar foto") : null),
-    field("Usuario", "name", "text", { maxlength: 20 }),
-    h("div.field", {}, h("label", {}, "País"), h("select", { onchange: (e) => (edited.country = e.target.value) }, countries().map((c) => h("option", { value: c.code, selected: c.code === edited.country }, `${flag(c.code)} ${c.name}`)))),
+    field("Usuario", "name", "text", { maxlength: 15 }),
+    countryField(edited.country, (code) => (edited.country = code)),
     field("Correo (opcional)", "email", "email"),
     field("Contraseña nueva (opcional)", "password", "password", { autocomplete: "new-password" }),
     h("div.row.two-buttons", {}, h("button.btn.outlined.grow", { onclick: () => ((ui.editing = false), ui.draw()) }, "Cancelar"), save),
@@ -204,7 +207,10 @@ export async function shrink(f) {
 }
 
 async function leave() {
-  if (!(await confirm("¿Seguro que quieres cerrar sesión?", "Cerrar sesión"))) return;
+  if (await confirm("¿Seguro que quieres cerrar sesión?", "Cerrar sesión")) signOut();
+}
+
+function signOut() {
   online.shutDown();
   logOut();
   go("", true);

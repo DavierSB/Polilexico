@@ -53,7 +53,11 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="img/icon-192.png" type="image/png" sizes="192x192">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="img/pwa-apple-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Poliléxico">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/controls.css">
   <link rel="stylesheet" href="css/board.css">
@@ -61,8 +65,11 @@
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/online.css">
   <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/desk.css">
   <link rel="stylesheet" href="css/mobile.css" media="(max-width: 899px)">
-  <script type="module" src="js/main.js"></script>
+  <link rel="modulepreload" href="js/main.js">
+  <script type="module" src="js/boot.js"></script>
 </head>
 <body>
   <main id="app"><div class="intro"><img src="img/logo.svg" alt="Poliléxico" width="96" height="83"><h1>Poliléxico</h1><p>Scrabble en español en línea y gratis</p><p>Clásica · Duplicada · Minijuegos · Estudiar</p></div></main>

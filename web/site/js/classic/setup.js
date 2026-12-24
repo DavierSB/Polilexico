@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
-import { screenHead, parseDuration, engineGate } from "../parts.js";
+import { bareHead, parseDuration, engineGate } from "../parts.js";
 import { load, save } from "../store.js";
 import { BOTS, bot, botPhoto } from "./bots.js";
 import { startLocal } from "./session.js";
@@ -8,12 +8,15 @@ import { icon } from "../icons.js";
 import { savedButtons, keepScroll } from "../savedButtons.js";
 import { toast } from "../dialogs.js";
 import { modeTabs } from "../modeTabs.js";
+import { fitScroll } from "../fit.js";
 import { accountButtons } from "../online/profile.js";
 import { timeSection, challengeSection, choiceRow } from "./options.js";
+import { trackDialog } from "../dialogBack.js";
 
 const DEFAULTS = { bot: "HastyBot", starter: 0, single: true, timed: false, time: "30:00", overtime: "8:00", shared: false, first: "Jugador A", second: "Jugador B" };
 const NAME_CHARS = 16;
 const LAPTOP = "(min-width: 900px) and (min-aspect-ratio: 1/1)";
+let releaseStep = null;
 
 export function classicSetupScreen(app) {
   const form = { ...DEFAULTS, ...load("classicForm", {}), shared: false };
@@ -24,31 +27,39 @@ export function classicSetupScreen(app) {
   const account = accountButtons(true);
   const redraw = () => {
     gates.splice(0).forEach((stop) => stop());
-    keepScroll(step, () => replace(step, view.settings ? settingsStep(form, redraw, gates) : rivalStep(form, redraw, gates, choose)));
+    keepScroll(step, () => replace(step, view.settings ? settingsStep(form, redraw, gates, () => choose(false), corner) : rivalStep(form, redraw, gates, choose)));
   };
+  const corner = () => account.el;
   const tabs = modeTabs("classic", () => ({ el: step }));
+  const release = () => (view.untrack?.(), (view.untrack = null));
   const choose = (settings) => {
+    if (settings && !view.untrack) view.untrack = trackDialog({ dismissable: true, close: () => choose(false) });
+    if (!settings) release();
     view.settings = settings;
     replace(step);
-    replace(screen, settings ? stepHead(form, () => choose(false)) : screenHead("Clásica", "", account.el), settings ? step : tabs.el);
+    replace(screen, settings ? step : [bareHead("Clásica", "", corner()), tabs.el]);
+    const body = tabs.el.querySelector(".mode-body");
+    if (!settings && !body.firstChild) body.append(step);
     redraw();
   };
   choose(false);
   app.append(screen);
-  return () => (gates.forEach((stop) => stop()), tabs.destroy(), account.stop());
+  releaseStep = release;
+  return () => (gates.forEach((stop) => stop()), tabs.destroy(), account.stop(), release());
 }
 
-function stepHead(form, back) {
+function stepHead(form, back, extra) {
   return h("header.screen-head", {},
     h("button.icon-btn", { "aria-label": "Volver", onclick: back }, icon("back")),
-    h("h1", {}, form.shared ? "Dos jugadores" : "Clásica"),
+    h("h1", {}, form.shared ? "Compartir teléfono" : "Clásica"),
+    extra,
   );
 }
 
 function rivalStep(form, redraw, gates, choose) {
   if (matchMedia(LAPTOP).matches) return laptopStep(form, redraw, gates);
   return [
-    h("div.setup-scroll", {}, BOTS.map((b) => botCard(b, form, redraw)), localPrompt(form, choose)),
+    fitScroll(BOTS.map((b) => botCard(b, form, redraw)), localPrompt(form, choose)),
     h("button.btn.block.start", { onclick: () => ((form.shared = false), choose(true)) }, "Seleccionar rival"),
     savedGames(gates),
   ];
@@ -65,6 +76,10 @@ function laptopStep(form, redraw, gates) {
   );
 }
 
+function soloPrompt(back) {
+  return h("button.text-btn.switch-prompt", { onclick: back }, "¿O eres tú solo?");
+}
+
 function localPrompt(form, choose) {
   return h("button.text-btn.switch-prompt", { onclick: () => ((form.shared = true), (form.starter = 0), choose(true)) }, "¿O son dos jugadores locales?");
 }
@@ -73,11 +88,10 @@ function savedGames(gates) {
   return savedButtons("classic", gates);
 }
 
-function settingsStep(form, redraw, gates, back) {
+function settingsStep(form, redraw, gates, back, corner) {
   const rival = form.shared ? null : [h("p.section-title", {}, "Rival"), botCard(bot(form.bot), form, back)];
   return [
-    h("div.setup-scroll", {}, form.shared ? sharedNames(form, redraw) : rival, settingsFor(form, redraw)),
-    startButton(form, gates),
+    fitScroll(stepHead(form, back, corner()), form.shared ? sharedNames(form, redraw) : rival, settingsFor(form, redraw), startButton(form, gates), form.shared ? soloPrompt(back) : null),
   ];
 }
 
@@ -133,7 +147,8 @@ async function begin(form, button) {
   };
   try {
     const session = await startLocal(setup);
-    go("partida/" + session.id);
+    releaseStep?.();
+    go("partida/" + session.id, true);
   } catch (e) {
     toast(e.message);
     button.disabled = false;

@@ -1,8 +1,8 @@
+import { preferOnline } from "../modeTabs.js";
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
 import { flag } from "../parts.js";
 import { confirm } from "../dialogs.js";
-import { save } from "../store.js";
 import { setting } from "../settings.js";
 import { account } from "./api.js";
 import { online } from "./client.js";
@@ -29,12 +29,16 @@ export function watchInvites() {
 }
 
 function current(c, kept) {
-  if (!canInterrupt(c)) return null;
-  const invites = c.lobby.invites.filter((s) => s.mode !== "duplicate" && (s.resume || !setting("noChallenges")));
+  const invites = canInvite(c) ? c.lobby.invites.filter((s) => s.mode !== "duplicate" && (s.resume || !setting("noChallenges"))) : [];
   const invite = invites.find((s) => "invite:" + s.id === kept) ?? invites[0];
   if (invite) return { key: "invite:" + invite.id, el: inviteCard(c, invite) };
+  if (!canInterrupt(c)) return null;
   const seek = c.offer && c.lobby.seeks.find((s) => s.id === c.offer);
   return seek && !inGame() ? { key: "offer:" + seek.id, el: offerCard(c, seek) } : null;
+}
+
+function canInvite(c) {
+  return route() !== "sala-duplicada" && (!c.room || c.room.watching || !c.room.duplicate);
 }
 
 function canInterrupt(c) {
@@ -45,7 +49,7 @@ function route() {
   return location.hash.replace(/^#\/?/, "").split("/")[0];
 }
 
-function inGame() {
+export function inGame() {
   return GAME_ROUTES.includes(route());
 }
 
@@ -76,6 +80,6 @@ async function accept(take, mode) {
 
 function join(take, mode) {
   take();
-  save(`tab.${mode}`, "online");
+  preferOnline(mode);
   go(mode === "duplicate" ? "duplicada" : "clasica");
 }

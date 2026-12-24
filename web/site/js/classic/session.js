@@ -24,7 +24,10 @@ export async function startLocal(setup) {
 export async function startEndgame(setup) {
   await whenReady();
   const e = setup.endgame;
-  const match = await call("endgameNew", e.minBag, e.maxBag, e.minLead, e.maxLead, e.q, setup.timeMs, setup.overtimeMs, setup.single);
+  const position = [e.minBag, e.maxBag, e.minLead, e.maxLead, e.q];
+  const match = setup.players
+    ? await call("endgameNewLocal", ...position, setup.players[0], setup.players[1], setup.starter, setup.timeMs, setup.overtimeMs, setup.single)
+    : await call("endgameNew", ...position, setup.timeMs, setup.overtimeMs, setup.single);
   return adopt(new Session(match, { setup, id: newSaveId(), mode: "endgame", retryable: true }));
 }
 

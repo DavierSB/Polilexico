@@ -35,7 +35,11 @@
 
 .small { font-size: 13px; }
 
-.name-flag { font-weight: 600; }
+.name-flag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; vertical-align: bottom; font-weight: 700; }
+
+.nf-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.nf-flag { flex: none; white-space: nowrap; }
 
 .empty-state, .empty-card {
   display: flex;
@@ -297,7 +301,7 @@
 
 .corr-chips { gap: 4px 6px; flex-wrap: wrap; }
 
-.corr-chip { padding: 2px 9px; border-radius: var(--pill); font-size: 12px; font-weight: 700; background: var(--surface-variant); color: var(--on-surface-variant); white-space: nowrap; }
+.corr-chip { padding: 2px 9px; border-radius: var(--pill); font-size: 12px; font-weight: 700; background: var(--bg); color: var(--on-surface-variant); white-space: nowrap; }
 
 .corr-chip.turn { background: var(--primary); color: var(--on-primary); }
 
@@ -323,6 +327,20 @@
 
 .record-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--c2); border: 1px solid var(--outline-variant); min-width: 0; }
 
+button.record-card { width: 100%; color: inherit; text-align: left; cursor: pointer; }
+.record-card.openable:hover, .record-card.openable:focus-visible { border-color: var(--primary); outline: none; }
+.record-card.openable:active { filter: brightness(1.15); }
+
 .record-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 .record-value { flex: none; font-family: var(--title-font); font-weight: 900; font-size: 24px; color: var(--primary); }
+
+.record-value-box { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+
+.record-word { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .5px; color: var(--on-surface-variant); }
+
+.install-steps { margin: 0; color: var(--on-surface-variant); }
+.btn.danger-fill { background: var(--error, #E5484D); color: #fff; }
+.support-links { gap: 6px; }
+.support-link { font-weight: 700; color: var(--primary); text-decoration: none; padding: 6px 0; }
+.btn.danger-fill:disabled { opacity: 0.45; }

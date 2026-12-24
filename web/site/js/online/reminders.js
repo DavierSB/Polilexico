@@ -1,8 +1,8 @@
+import { preferOnline } from "../modeTabs.js";
 import { h } from "../dom.js";
 import { go } from "../router.js";
 import { flag } from "../parts.js";
 import { openDialog, actions } from "../dialogs.js";
-import { save } from "../store.js";
 import { online } from "./client.js";
 import { photoAvatar } from "./profile.js";
 
@@ -43,8 +43,9 @@ function manyDialog(games, onClose) {
 }
 
 function resume(a) {
+  if (!a.duplicate && !a.untimed) return online.askResume(a);
   const mode = a.duplicate ? "duplicate" : "classic";
   online.resumeAdjourned(a.id);
-  save(`tab.${mode}`, "online");
+  preferOnline(mode);
   go(a.duplicate ? "duplicada" : "clasica");
 }

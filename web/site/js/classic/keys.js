@@ -23,8 +23,15 @@ function handle(view, e) {
   if (e.key === "Backspace") return p.backspace();
   if (e.key === " ") return turnArrow(p);
   if (MOVES[e.key]) return moveArrow(p, MOVES[e.key]);
-  if (e.key.length === 1) return p.type(e.key);
+  if (e.key.length === 1) return p.type(keyLetter(e));
   return false;
+}
+
+const SHIFTED = { C: "CH", L: "LL", R: "RR", N: "Ñ" };
+
+function keyLetter(e) {
+  const letter = e.key.toUpperCase();
+  return (e.shiftKey && SHIFTED[letter]) || letter;
 }
 
 function escape(p) {

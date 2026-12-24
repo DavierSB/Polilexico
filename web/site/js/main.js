@@ -13,8 +13,15 @@ import { newDuplicateScreen } from "./online/newDuplicate.js";
 import { duplicateRoomScreen } from "./online/duplicateRoom.js";
 import { profileScreen } from "./online/profile.js";
 import { menuScreen } from "./screens/menu.js";
+import { peopleScreen } from "./screens/people.js";
+import { minigamesScreen } from "./screens/minigames.js";
+import { tournamentsScreen } from "./screens/tournaments.js";
+import { gamesScreen } from "./screens/games.js";
+import { tournamentScreen } from "./online/tournament.js";
+import { tourGameScreen } from "./online/tourGame.js";
 import { duplicateSetupScreen } from "./duplicate/setup.js";
 import { duplicateGameScreen } from "./duplicate/screen.js";
+import { poliSetupScreen } from "./duplicate/poliSetup.js";
 import { sprintSetupScreen } from "./sprint/setup.js";
 import { sprintGameScreen } from "./sprint/screen.js";
 import { endgameSetupScreen } from "./classic/endgame.js";
@@ -31,17 +38,21 @@ import { createListScreen } from "./study/create.js";
 import { finishedScreen } from "./games/list.js";
 import { statsScreen } from "./games/stats.js";
 import { inProgressScreen } from "./games/inProgress.js";
-import { reviewScreen, positionReviewScreen } from "./games/review.js";
+import { reviewScreen, positionReviewScreen, recordGameScreen } from "./games/review.js";
 import { READY_ROUTES } from "./screens/menu.js";
 import { offerDownload } from "./screens/download.js";
 import { watchMessages } from "./online/messages.js";
+import { watchTitles } from "./titleFit.js";
+import { watchHeadChip } from "./headChip.js";
 import { watchMoves } from "./online/moveBanner.js";
 import { watchInvites } from "./online/invites.js";
+import { watchTourPopups } from "./online/tourPopup.js";
+import { watchRemoteAsks } from "./online/remoteAsks.js";
 import { watchRejoin } from "./online/rejoin.js";
 
 apply();
 ensureFlags();
-["sprint", "finales", "recuerdas", "anagrama", "anagramador", "analizador", "listas", "diccionario"].forEach((r) => READY_ROUTES.add(r));
+["sprint", "finales", "recuerdas", "anagrama", "anagramador", "analizador", "listas", "diccionario", "polidupli"].forEach((r) => READY_ROUTES.add(r));
 
 start({
   "": homeScreen,
@@ -56,6 +67,7 @@ start({
   perfil: profileScreen,
   duplicada: duplicateSetupScreen,
   "duplicada-partida": duplicateGameScreen,
+  polidupli: poliSetupScreen,
   sprint: sprintSetupScreen,
   "sprint-partida": sprintGameScreen,
   finales: endgameSetupScreen,
@@ -78,15 +90,31 @@ start({
   "en-curso": inProgressScreen,
   estadisticas: statsScreen,
   "partida-revision": reviewScreen,
+  "partida-record": recordGameScreen,
   "analisis-posicion": positionReviewScreen,
-  minijuegos: menuScreen("minijuegos"),
+  minijuegos: minigamesScreen,
+  personas: peopleScreen,
+  torneos: tournamentsScreen,
+  torneo: tournamentScreen,
+  "partida-torneo": tourGameScreen,
+  partidas: gamesScreen,
   estudiar: menuScreen("estudiar"),
 });
 
+watchTitles();
+watchHeadChip();
 watchMessages();
 watchMoves();
 watchInvites();
+watchTourPopups();
+watchRemoteAsks();
 watchRejoin();
 offerDownload();
 screen.orientation?.lock?.("portrait").catch(() => {});
-window.addEventListener("load", () => setTimeout(startEngine, 300));
+whenLoaded(() => setTimeout(startEngine, 300));
+navigator.serviceWorker?.register("sw.js").catch(() => {});
+
+function whenLoaded(action) {
+  if (document.readyState === "complete") return action();
+  window.addEventListener("load", action);
+}

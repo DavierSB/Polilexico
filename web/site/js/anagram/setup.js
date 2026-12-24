@@ -56,5 +56,5 @@ function begin(form) {
   save("anagramForm", form);
   current?.close();
   current = new AnagramSession(config);
-  go("anagrama-partida");
+  go("anagrama-partida", true);
 }

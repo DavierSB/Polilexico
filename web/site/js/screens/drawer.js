@@ -18,8 +18,9 @@ export function drawerButton() {
 function openDrawer() {
   const sheet = h("nav.drawer", { "aria-label": "Menú" });
   const scrim = h("div.drawer-scrim", {}, sheet);
-  const close = () => (scrim.remove(), document.removeEventListener("keydown", onKey, true));
+  const close = () => (scrim.remove(), document.removeEventListener("keydown", onKey, true), window.removeEventListener("hashchange", close));
   const onKey = (e) => e.key === "Escape" && close();
+  window.addEventListener("hashchange", close);
   scrim.addEventListener("click", (e) => e.target === scrim && close());
   document.addEventListener("keydown", onKey, true);
   sheet.append(h("div.drawer-brand", {}, brand()), ...drawerItems(close));
@@ -27,9 +28,9 @@ function openDrawer() {
 }
 
 export function drawerItems(close = () => {}) {
-  const item = (label, action) => h("button.drawer-item", { onclick: () => (close(), action()) }, label);
+  const item = (label, action, on = false) => h("button.drawer-item", { class: on ? "on" : "", onclick: () => (close(), action()) }, label);
   return [
-    item("Inicio", () => go("")),
+    item("Inicio", () => go(""), atHome()),
     item("Mis estadísticas", () => go("estadisticas")),
     h("hr.drawer-rule"),
     item("Tema", themeDialog),
@@ -40,4 +41,8 @@ export function drawerItems(close = () => {}) {
     item("Acerca de", aboutDialog),
     h("a.drawer-item.drawer-download", { href: DOWNLOAD_URL }, "Descargar APK para Android"),
   ];
+}
+
+function atHome() {
+  return location.hash.replace(/^#\/?/, "") === "";
 }

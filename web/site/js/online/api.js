@@ -4,6 +4,8 @@ const DEFAULT_SERVER = "https://polilexico1.onrender.com";
 const OFFLINE = "No se pudo conectar con el servidor.";
 const REFRESH_MARGIN_MS = 60_000;
 
+let renewing = null;
+
 export function server() {
   const asked = new URLSearchParams(location.search).get("server");
   if (asked) save("server", asked);
@@ -51,6 +53,11 @@ export async function token() {
   const s = account();
   if (!s) return null;
   if (s.expiresAt - Date.now() > REFRESH_MARGIN_MS) return s.accessToken;
+  renewing ??= renew(s).finally(() => (renewing = null));
+  return renewing;
+}
+
+async function renew(s) {
   try {
     return keep(await request("POST", "/refresh", { refreshToken: s.refreshToken })).accessToken;
   } catch (e) {

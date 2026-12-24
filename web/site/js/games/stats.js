@@ -1,5 +1,5 @@
 import { h, replace } from "../dom.js";
-import { screenHead } from "../parts.js";
+import { bareHead } from "../parts.js";
 import { load, save } from "../store.js";
 import { confirm } from "../dialogs.js";
 import { choiceRow } from "../classic/options.js";
@@ -18,10 +18,10 @@ const fixed = (n, d = 0) => n.toLocaleString("es", { minimumFractionDigits: d, m
 
 export function statsScreen(app) {
   const ui = { mode: "classic", source: "all", scatter: false, records: null, online: undefined };
-  ui.tabs = h("div.mode-tabs", { role: "tablist" });
+  ui.tabs = h("div.section-tabs", { role: "tablist" });
   ui.body = h("div.stack.stats-body");
   ui.draw = () => draw(ui);
-  app.append(h("div.screen", {}, screenHead("Mis estadísticas", "", h("button.text-btn", { onclick: () => reset(ui) }, "Reiniciar")), ui.tabs, ui.body));
+  app.append(h("div.screen", {}, bareHead("Mis estadísticas", "", h("button.text-btn", { onclick: () => reset(ui) }, "Reiniciar")), ui.tabs, ui.body));
   listRecords().then((records) => ((ui.records = records), ui.draw()));
   fetchOnline(ui);
   ui.draw();
@@ -45,7 +45,7 @@ async function reset(ui) {
 }
 
 function draw(ui) {
-  replace(ui.tabs, MODES.map(([m, label]) => h("button", { class: "mode-tab" + (ui.mode === m ? " on" : ""), onclick: () => ((ui.mode = m), ui.draw()) }, label)));
+  replace(ui.tabs, MODES.map(([m, label]) => h("button", { class: "section-tab" + (ui.mode === m ? " on" : ""), role: "tab", onclick: () => ((ui.mode = m), ui.draw()) }, h("span", {}, label))));
   const page = pageFor(ui);
   replace(ui.body,
     choiceRow(SOURCES.map(([, l]) => l), SOURCES.findIndex(([s]) => s === ui.source), (i) => ((ui.source = SOURCES[i][0]), ui.draw())),

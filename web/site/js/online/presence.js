@@ -34,5 +34,5 @@ async function poll() {
 }
 
 export function onlineLabel(n) {
-  return n ? `En línea (${n})` : "En línea";
+  return n == null ? "En línea" : `En línea (${n})`;
 }

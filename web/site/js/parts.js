@@ -1,13 +1,17 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
-import { go } from "./router.js";
+import { back } from "./router.js";
 import { onLoading } from "./engine.js";
 import { rackValue } from "./tiles.js";
 import { tileColorsOf } from "./tileColors.js";
 
 export function screenHead(title, backTo = "", ...extra) {
+  return bareHead(title, backTo, ...extra);
+}
+
+export function bareHead(title, backTo = "", ...extra) {
   return h("header.screen-head", {},
-    h("button.icon-btn", { "aria-label": "Volver", onclick: () => go(backTo) }, icon("back")),
+    h("button.icon-btn", { "aria-label": "Volver", onclick: () => back(backTo) }, icon("back")),
     h("h1", {}, title),
     extra,
   );
@@ -19,8 +23,11 @@ export function moveButtons(play, ...small) {
 }
 
 export function recordCard(best, one, many) {
-  if (!best) return null;
-  return h("div.card.record-card", {}, h("span.record-label", {}, "TU RÉCORD"), h("b", {}, `${best} ${best === 1 ? one : many}`));
+  return best ? recordText(`${best} ${best === 1 ? one : many}`) : null;
+}
+
+export function recordText(text) {
+  return h("div.card.record-card", {}, h("span.record-label", {}, "TU RÉCORD"), h("b", {}, text));
 }
 
 export function setupColumns(options, side) {
@@ -40,7 +47,7 @@ export function flag(country) {
 }
 
 export function nameFlag(name, country) {
-  return h("span.name-flag.ellipsis", {}, name, country ? " " + flag(country) : "");
+  return h("span.name-flag", {}, h("span.nf-name", {}, name), country ? h("span.nf-flag", {}, flag(country)) : null);
 }
 
 export function initialAvatar(name, size = 40) {

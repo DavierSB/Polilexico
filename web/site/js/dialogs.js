@@ -1,4 +1,5 @@
 import { h, append } from "./dom.js";
+import { trackDialog } from "./dialogBack.js";
 import { LOOKS, THEMES, choose, chooseLook, swatches, theme } from "./theme.js";
 
 const layer = () => document.getElementById("layer");
@@ -10,8 +11,11 @@ export function openDialog(build, { wide = false, full = false, dismissable = tr
     if (!scrim.isConnected) return;
     scrim.remove();
     document.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("hashchange", leave);
+    untrack();
     onClose?.();
   };
+  const leave = () => dismissable && close();
   const onKey = (e) => {
     if (e.key !== "Escape" || !dismissable) return;
     e.stopPropagation();
@@ -19,6 +23,8 @@ export function openDialog(build, { wide = false, full = false, dismissable = tr
   };
   scrim.addEventListener("click", (e) => dismissable && e.target === scrim && close());
   document.addEventListener("keydown", onKey, true);
+  window.addEventListener("hashchange", leave);
+  const untrack = trackDialog({ dismissable, close });
   append(box, [build(close)]);
   layer().append(scrim);
   box.querySelector("[autofocus]")?.focus();

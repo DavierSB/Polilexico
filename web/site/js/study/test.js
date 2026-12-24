@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { go } from "../router.js";
-import { screenHead } from "../parts.js";
+import { bareHead } from "../parts.js";
 import { call, whenReady } from "../engine.js";
 import { readWord, tokens, LETTERS } from "../tiles.js";
 import { face } from "../classic/rack.js";
@@ -24,7 +24,7 @@ export function testScreen(app, [id]) {
     const ui = { data, list, filter: list.spec.filter(), skipped: new Set(), hand: 0, stage: { name: "loading" }, reply: null, slots: [] };
     ui.progress = h("div.stack");
     ui.body = h("div.recall-body");
-    app.append(h("div.screen.recall-screen", {}, screenHead(list.name, "lista/" + encodeURIComponent(id)), ui.progress, ui.body));
+    app.append(h("div.screen.recall-screen", {}, bareHead(list.name, "lista/" + encodeURIComponent(id)), ui.progress, ui.body));
     const onKey = (e) => keys(ui, e);
     document.addEventListener("keydown", onKey);
     startHand(ui);

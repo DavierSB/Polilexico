@@ -2,7 +2,7 @@ import { h } from "../dom.js";
 import { online } from "./client.js";
 import { photoAvatar } from "./profile.js";
 import { moveText } from "./correspondence.js";
-import { resumeWith } from "./lobby.js";
+import { openGame } from "./lobby.js";
 
 const BANNER_MS = 6000;
 const banner = { el: null, last: null, hidden: null, timer: 0 };
@@ -42,5 +42,5 @@ function hide() {
 function play(c, last) {
   c.moves = c.moves.filter((m) => m.code !== last.code);
   hide();
-  resumeWith(c, { id: last.code });
+  openGame(c, last.code);
 }

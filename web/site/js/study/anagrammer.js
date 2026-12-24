@@ -1,6 +1,6 @@
 import { h, replace } from "../dom.js";
 import { typedTile, softKeyboard } from "./typing.js";
-import { screenHead } from "../parts.js";
+import { bareHead } from "../parts.js";
 import { call, whenReady } from "../engine.js";
 import { BLANK, LETTERS, blankFace, readWord, tokens } from "../tiles.js";
 import { face } from "../classic/rack.js";
@@ -21,7 +21,7 @@ export function anagrammerScreen(app) {
   rackCard.addEventListener("click", (e) => e.target.closest(".rack-tile") || ui.soft.open());
   const palette = h("div.palette", {}, [...LETTERS, BLANK].map((l) => h("button.rack-tile.palette-key", { onclick: () => add(ui, l) }, keyFace(l))));
   app.append(h("div.screen.study-screen.anagrammer-screen", {},
-    screenHead("Anagramador", "estudiar", h("button.text-btn", { onclick: () => clear(ui) }, "Vaciar")),
+    bareHead("Anagramador", "estudiar", h("button.text-btn", { onclick: () => clear(ui) }, "Vaciar")),
     h("div.anagrammer-scroll", {}, rackCard, pinCard, results),
     ui.soft.input,
     palette,

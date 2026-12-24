@@ -1,0 +1,44 @@
+import { server } from "../online/api.js";
+import { remember, recall } from "../tabMemory.js";
+import { HOME, OLD_PAGE } from "./places.js";
+import { newKeys, randomCode } from "./seal.js";
+import { progress, noteAttempt } from "./progress.js";
+
+const PROBE_MS = 2500;
+const PLAYING = /^#\/((sala|partida)([-/]|$)|[a-z]+-partida)/;
+const CRAWLER = /bot|crawl|spider|slurp|inspection|lighthouse|pagespeed|google-read|facebookexternalhit|preview/i;
+
+export const TICKET = "transfer";
+
+export async function depart() {
+  if (!due() || !(await reachable())) return false;
+  const { publicKey, privateKey } = await newKeys();
+  const code = randomCode();
+  const { cursor, budget } = progress();
+  remember(TICKET, { code, privateKey, hash: location.hash, at: Date.now() });
+  if (!recall(TICKET)) return false;
+  location.replace(OLD_PAGE + "#" + [code, publicKey, budget, cursor ?? ""].join("."));
+  return true;
+}
+
+function due() {
+  const { done, retryAt } = progress();
+  return !done && Date.now() >= retryAt && welcome() && noteAttempt();
+}
+
+function welcome() {
+  return location.origin + "/" === HOME && !location.search && window === window.top && navigator.onLine
+    && !!globalThis.crypto?.subtle && !CRAWLER.test(navigator.userAgent) && !PLAYING.test(location.hash);
+}
+
+async function reachable() {
+  const signal = AbortSignal.timeout?.(PROBE_MS);
+  if (!signal) return false;
+  const answers = [ask(OLD_PAGE, signal), ask(server() + "/transfer", signal)];
+  return Promise.all(answers).then(() => true, () => false);
+}
+
+async function ask(url, signal) {
+  const response = await fetch(url, { cache: "no-store", signal });
+  if (!response.ok || response.redirected) throw new Error(url);
+}

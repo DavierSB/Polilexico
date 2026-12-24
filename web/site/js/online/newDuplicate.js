@@ -1,3 +1,4 @@
+import { preferOnline } from "../modeTabs.js";
 import { h, replace } from "../dom.js";
 import { lobbyRoute } from "./lobby.js";
 import { go } from "../router.js";
@@ -39,6 +40,7 @@ function create(form) {
   if (blockedByGame()) return;
   save("onlineDuplicateForm", form);
   save("lobbyTab", "duplicate");
+  preferOnline("duplicate");
   online.publish({ duplicate: true, turnMs, rounds: form.fixed ? form.rounds : 0, live: form.live });
   go(lobbyRoute(), true);
 }

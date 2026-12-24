@@ -67,7 +67,7 @@ function composer(preset, close, subscription) {
   const nick = h("input.msg-to", { value: (preset ?? online.lastTo)?.name ?? "", maxlength: 16, autocomplete: "off", "aria-label": "Para" });
   const prefix = h("span.msg-flag");
   const missing = h("span.small.error.hidden", {}, "No está conectado");
-  const text = h("textarea.msg-text", { rows: 3, maxlength: MAX_CHARS, "aria-label": "Mensaje", placeholder: "Mensaje" });
+  const text = h("textarea.msg-text", { rows: 1, maxlength: MAX_CHARS, "aria-label": "Mensaje", placeholder: "Mensaje" });
   const counter = h("span.small.muted.msg-count", {}, `0 / ${MAX_CHARS}`);
   const listen = h("button.text-btn.hidden", { onclick: () => online.ignoreAll(false) }, "Volver a recibir mensajes");
   const sendBtn = h("button.btn.small", { onclick: () => send(nick.value, text.value, close) }, "Enviar");

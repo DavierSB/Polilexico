@@ -9,10 +9,11 @@ import { placementScore } from "../score.js";
 import { Placer } from "./placer.js";
 import { createRack } from "./rack.js";
 import { playerCard } from "./cards.js";
-import { askBlank, bagDialog, movesDialog, movesTable, turnsTable } from "./moves.js";
+import { askBlank, bagDialog, movesDialog, turnsTable, fitTurnTexts } from "./moves.js";
 import { flip } from "./state.js";
 import { dragFrom } from "./drag.js";
-import { chatButton, watchersButton } from "../online/tell.js";
+import { watchersButton } from "../online/tell.js";
+import { barChip, optionsButton } from "../barChip.js";
 import { tile } from "../board.js";
 import { moveButtons } from "../parts.js";
 import { bindKeys } from "./keys.js";
@@ -57,7 +58,7 @@ class GameView {
     this.bar = h("div.game-bar");
     this.buttons = h("div.game-buttons");
     this.notice = h("div.game-notice");
-    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "En pausa"), h("button.btn", { onclick: () => this.session.resume() }, "Seguir")));
+    this.pauseCover = h("div.pause-cover.hidden", {}, h("div.card.pause-card", {}, h("p", {}, "Juego pausado"), h("button.btn", { onclick: () => this.session.resume() }, "Continuar")));
     this.top = h("div.game-opponent", {}, this.cards.opponent.el);
     this.bottom = h("div.game-me", {}, this.cards.me.el);
     return h("div", { class: "game" + (this.options.watching ? " watching" : "") },
@@ -172,9 +173,15 @@ class GameView {
       h("div.row.relay", {}, h("span.relay-from", {}, initial(this.names().opponent)), h("b.relay-dots", {}, "• • ›"), h("span.relay-to", {}, initial(me))),
       h("h2.handoff-title", {}, "Pásale el teléfono a ", h("span.accent", {}, me)),
       h("div.row.handoff-chips", {}, [[me, s.myScore], [this.names().opponent, s.opponentScore], ["Turno", s.moves.length + 1]].map(([l, v]) => h("span.handoff-chip", {}, `${l} `, h("b", {}, v)))),
-      s.moves.length ? h("div.moves-scroll.handoff-moves", {}, movesTable(s, this.names())) : null,
+      s.moves.length ? this.handOffMoves() : null,
       h("button.btn.block", { onclick: () => ((this.shownTo = me), this.handOff()) }, `Soy ${me}`),
     ));
+  }
+
+  handOffMoves() {
+    const list = h("div.moves-scroll.handoff-moves", {}, turnsTable(this.state, this.names()));
+    requestAnimationFrame(() => (fitTurnTexts(list), (list.scrollTop = list.scrollHeight)));
+    return list;
   }
 
   renderAll() {
@@ -229,16 +236,24 @@ class GameView {
     const o = this.options;
     replace(this.bar,
       h("button.text-btn", { onclick: () => o.exit() }, "Salir"),
-      o.adjourn && !this.state.result ? h("button.text-btn", { onclick: () => o.adjourn() }, "Aplazar") : null,
-      o.resign && !this.state.result ? h("button.text-btn", { onclick: () => this.resign() }, "Abandonar") : null,
-      h("span.grow"),
-      o.pausable && this.state.clocks && !this.state.result ? h("button.icon-btn", { "aria-label": "Pausa", onclick: () => this.togglePause() }, icon(this.state.paused ? "play" : "pause")) : null,
-      h("button", { class: "icon-btn palette-btn" + (this.watchers?.length ? " crowded" : ""), "aria-label": "Tema", onclick: themeDialog }, icon("palette")),
       watchersButton(this.watchers),
-      o.chat && o.watching ? chatButton(o.chat) : null,
-      o.adjourn && !this.state.result ? h("button.icon-btn", { "aria-label": "Movidas", onclick: () => movesDialog(this.state, this.names()) }, icon("moves")) : h("button.text-btn.moves-btn", { onclick: () => movesDialog(this.state, this.names()) }, "Movidas"),
+      h("span.grow"), barChip(), h("span.grow"),
+      o.pausable && this.state.clocks && !this.state.result ? h("button.icon-btn.pause-btn", { "aria-label": "Pausa", onclick: () => this.togglePause() }, icon(this.state.paused ? "play" : "pause")) : null,
+      h("button.icon-btn.moves-btn", { "aria-label": "Movidas", onclick: () => movesDialog(this.state, this.names()) }, icon("moves")),
+      optionsButton(this.barOptions()),
       h("button.bag-btn", { "aria-label": "Fichas por salir", onclick: () => bagDialog(this.state) }, bagIcon(this.state.bag)),
     );
+  }
+
+  barOptions() {
+    const o = this.options;
+    const live = !this.state.result;
+    return [
+      ["Tema", themeDialog],
+      o.chat && o.watching ? ["Mensaje", o.chat] : null,
+      o.adjourn && live ? ["Aplazar", () => o.adjourn()] : null,
+      o.resign && live ? ["Abandonar", () => this.resign(), true] : null,
+    ];
   }
 
   renderBoard() {
@@ -281,6 +296,7 @@ class GameView {
     const s = this.state;
     const list = h("div.watch-moves", {}, turnsTable(s, this.names()));
     replace(this.buttons, h("div.watch-panel", {}, s.result ? h("b", {}, `${this.watchTitle()}   ${s.myScore} – ${s.opponentScore}`) : null, list));
+    fitTurnTexts(list);
     list.scrollTop = list.scrollHeight;
   }
 

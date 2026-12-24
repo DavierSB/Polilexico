@@ -1,20 +1,9 @@
 import { call, readFile, whenReady } from "./engine.js";
 import { load, save } from "./store.js";
-
-const DB = "lexico-records";
-const STORE = "games";
-
-function db() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+import { openRecords, STORE } from "./recordsDb.js";
 
 async function run(mode, work) {
-  const base = await db();
+  const base = await openRecords();
   return new Promise((resolve, reject) => {
     const store = base.transaction(STORE, mode).objectStore(STORE);
     const request = work(store);

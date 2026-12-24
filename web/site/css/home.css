@@ -1,5 +1,5 @@
 .home {
-  max-width: clamp(320px, calc(100dvh - 330px), 820px);
+  max-width: clamp(320px, calc(var(--app-h) - 330px), 820px);
   margin: 0 auto;
   padding: 8px var(--gutter) 16px;
   display: grid;
@@ -43,7 +43,7 @@
   .home {
     --side: clamp(200px, 15vw, 248px);
     --menu: clamp(300px, 24vw, 460px);
-    --board: min(calc(100dvh - 48px), calc(100vw - var(--side) - var(--menu) - 120px));
+    --board: min(calc(var(--app-h) - 48px), calc(100vw - var(--side) - var(--menu) - 120px));
     max-width: none;
     width: fit-content;
     margin-left: max(calc(var(--side) + 24px), calc((100vw + var(--side) - var(--board) - var(--menu) - 48px) / 2));
@@ -113,3 +113,17 @@
 .home-head .head-actions { margin-left: auto; }
 
 .home-head > .screen-head { flex: 1; min-width: 0; min-height: 0; }
+
+.online-chip .chip-short { display: none; }
+
+.side-tab { display: none; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .home .bottom-tabs { display: none; }
+
+  .home-side .side-tab { display: flex; gap: 12px; }
+
+  .home-side .side-tab svg { color: var(--primary); }
+
+  .home-side { overflow-y: auto; scrollbar-width: none; }
+}

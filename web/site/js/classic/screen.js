@@ -1,5 +1,5 @@
 import { h, replace } from "../dom.js";
-import { go } from "../router.js";
+import { back, go } from "../router.js";
 import { overrideWith } from "../theme.js";
 import { engineLoading } from "../parts.js";
 import { toast } from "../dialogs.js";
@@ -42,10 +42,10 @@ async function open(holder, id, shown) {
     local: !!players,
     pausable: true,
     thinkingText: players ? null : "pensando…",
-    exit: () => go(""),
-    resign: () => (session.resign(), go("")),
+    exit: () => back(""),
+    resign: () => (session.resign(), back("")),
     onEnd: (state, names) => announceEnd(state, names, { local: !!players }, { recorded: () => session.recorded, retry: retryOf(session) }),
-    endPanel: (state, names) => resultPanel(state, names, { local: !!players }, { recorded: () => session.recorded, menu: () => go(""), retry: retryOf(session) }),
+    endPanel: (state, names) => resultPanel(state, names, { local: !!players }, { recorded: () => session.recorded, menu: () => back(""), retry: retryOf(session) }),
   });
   shown.view = view;
   holder.replaceWith(view.el);

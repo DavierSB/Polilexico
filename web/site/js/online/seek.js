@@ -1,3 +1,4 @@
+import { preferOnline } from "../modeTabs.js";
 import { h, replace } from "../dom.js";
 import { lobbyRoute } from "./lobby.js";
 import { go } from "../router.js";
@@ -8,7 +9,6 @@ import { account } from "./api.js";
 import { online } from "./client.js";
 import { challengeSection, onlineTimeSection, ONLINE_SINGLE_HINT } from "../classic/options.js";
 import { DEFAULT_DEADLINE } from "./deadlines.js";
-import { blockedByGame } from "./involved.js";
 
 const DEFAULTS = { single: true, timed: true, time: "20:00", overtime: "1:00", deadlineMs: DEFAULT_DEADLINE };
 
@@ -33,10 +33,9 @@ function send(form, rival) {
   const timeMs = parseDuration(form.time);
   const overtimeMs = parseDuration(form.overtime);
   if (form.timed && (!timeMs || overtimeMs === null)) return toast("Revisa los tiempos.");
-  if (blockedByGame()) return;
   save("seekForm", form);
   save("lobbyTab", "classic");
-  save("tab.classic", "online");
+  preferOnline("classic");
   const proposal = { single: form.single, timed: form.timed, timeMs: form.timed ? timeMs : 0, overtimeMs: form.timed ? overtimeMs : 0, deadlineMs: form.deadlineMs };
   if (rival) online.challenge(rival, proposal);
   else online.publish(proposal);

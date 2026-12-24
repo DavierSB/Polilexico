@@ -19,7 +19,7 @@ function build() {
   const names = new Intl.DisplayNames(["es"], { type: "region", fallback: "none" });
   const list = [];
   for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) add(list, names, String.fromCharCode(a, b));
-  return list.sort((x, y) => rank(x.code) - rank(y.code) || plain(x.name).localeCompare(plain(y.name), "es"));
+  return list.sort((x, y) => rank(x.code) - rank(y.code) || plainText(x.name).localeCompare(plainText(y.name), "es"));
 }
 
 function add(list, names, code) {
@@ -33,7 +33,7 @@ function rank(code) {
   return FILE_MEMBERS.has(code) ? 1 : 2;
 }
 
-function plain(text) {
+export function plainText(text) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
