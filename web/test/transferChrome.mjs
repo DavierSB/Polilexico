@@ -15,7 +15,7 @@ const SWAPS = [["https://polilexico.github.io/", OLD], ["https://polilexico1.onr
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".wasm": "application/wasm" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const samples = fs.readdirSync(gamesDir).map((f) => fs.readFileSync(path.join(gamesDir, f), "utf8"));
-const flags = { oldDown: false, apiDown: false, holdPut: 0, holdProbe: 0 };
+const flags = { oldDown: false, apiDown: false, holdPut: 0, holdProbe: 0, broken: 0 };
 const children = [];
 const results = [];
 
@@ -23,6 +23,7 @@ function serve(root, port, down) {
   return http.createServer((req, res) => {
     if (down()) return req.socket.destroy();
     const url = new URL(req.url, "http://x");
+    if (flags.broken > 0 && url.pathname.endsWith("/js/dom.js")) return flags.broken--, req.socket.destroy();
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (url.pathname === "/blank.html") return res.setHeader("Content-Type", "text/html"), res.end("<!doctype html>");
     const asked = path.join(root, url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname);
@@ -225,7 +226,7 @@ async function scenario(name, body) {
   } catch (e) {
     check(name, false, e.message);
   }
-  Object.assign(flags, { oldDown: false, apiDown: false, holdPut: 0, holdProbe: 0 });
+  Object.assign(flags, { oldDown: false, apiDown: false, holdPut: 0, holdProbe: 0, broken: 0 });
   await tab.close();
 }
 
@@ -421,6 +422,19 @@ const scenarios = {
     const [a, b] = ["carga-nueva.png", "carga-vieja.png"].map((f) => fs.readFileSync(path.join(outDir, f)));
     check("la carga se ve idéntica en los dos dominios", a.equals(b));
     await tab.ready();
+  },
+
+  async moduloCortado(tab) {
+    flags.broken = 4;
+    const ms = await tab.visit();
+    check("un módulo que no baja: se recupera sola", flags.broken === 0 && !(await tab.state()).tabKeys.includes("lexico.tab.bootTries"), `${ms} ms`);
+    flags.broken = 1000;
+    await tab.go("about:blank");
+    await tab.go(HOME);
+    await sleep(9000);
+    const spent = 1000 - flags.broken;
+    await sleep(4000);
+    check("si nunca baja, deja de recargar", 1000 - flags.broken === spent, `${spent} intentos`);
   },
 
   async motor(tab) {
