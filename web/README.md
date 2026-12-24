@@ -79,12 +79,15 @@ node test/lists.test.mjs        # listas: toda familia de una lista puede dar ma
 
 ## Publicar
 
-La web vive en la raíz de `Polilexico/polilexico.github.io`; la portada informativa, en `/org/`.
-`version.json`, `/download/` y `/polilexico/` se quedan en la raíz porque las apps instaladas los usan.
+La web vive en la raíz de `Polilexico/web`, que sirve polilexico.com; la portada informativa, en `/org/`.
+`version.json`, `/download/` y `/polilexico/` se quedan en la raíz porque los usan enlaces ya repartidos; las apps instaladas consultan los de polilexico.github.io.
 
 ```bash
-./build.sh && ./publish.sh ~/Private/polilexico.github.io   # copia sin tocar org/, download/, polilexico/ ni version.json
+./build.sh && ./publish.sh ~/Private/polilexico-web   # copia sin tocar org/, download/, polilexico/ ni version.json
 ```
+
+`Polilexico/polilexico.github.io` solo guarda lo que genera `./build_legacy.sh` (redirección y traspaso de datos), más
+`version.json`, `/download/` y `/polilexico/`. Se actualiza a mano, después de publicar la web.
 
 `build/site` es un sitio estático: sirve en GitHub Pages o en cualquier hosting. Los trozos van ya
 comprimidos (`.bin`), así que el hosting no necesita comprimir nada. El servidor de partidas acepta

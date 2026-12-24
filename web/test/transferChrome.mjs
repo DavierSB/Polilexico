@@ -294,9 +294,10 @@ const scenarios = {
   },
 
   async nuevoUsuario(tab) {
+    const count = puts.length;
     const ms = await tab.visit();
     const s = await tab.state();
-    check("usuario nuevo: una sola vez", jumped(tab) && s.store.transfer.done === true, `${ms} ms`);
+    check("usuario nuevo: una sola vez", jumped(tab) && puts.length === count && s.href === HOME && s.store.transfer.done === true, `${ms} ms`);
   },
 
   async paginaViejaCaida(tab) {
@@ -408,6 +409,7 @@ const scenarios = {
   },
 
   async pantallaDeCarga(tab) {
+    await seeded(tab, OLD_STORE, ids(OLD_IDS, 3));
     flags.holdProbe = flags.holdPut = 1500;
     await tab.go(HOME);
     await tab.until(`!!document.querySelector(".intro") && document.fonts.status === "loaded"`);

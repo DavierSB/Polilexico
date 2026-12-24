@@ -20,6 +20,8 @@ mkdir -p "$OUT/app/$STAMP"
 mv "$OUT/js" "$OUT/css" "$OUT/app/$STAMP/"
 sed -i 's#url("../fonts/#url("../../../fonts/#g' "$OUT/app/$STAMP/css/base.css"
 sed -i "s#href=\"css/#href=\"app/$STAMP/css/#g; s#\(src\|href\)=\"js/#\1=\"app/$STAMP/js/#g" "$OUT/index.html"
+PRELOADS=$(cd "$OUT" && find "app/$STAMP/js" -name '*.js' ! -name main.js ! -name boot.js | sort | sed 's#.*#  <link rel="modulepreload" href="&">#')
+printf '%s\n' "$PRELOADS" | sed -i '/<script type="module"/r /dev/stdin' "$OUT/index.html"
 
 "$SEAL" seal "$LEXICA"/FILE2017.kwg "$WORK/data/lexica/gaddag/FILE2017.kwg.sealed"
 cp "$LEXICA"/FILE2017.klv2 "$WORK/data/lexica/gaddag/"

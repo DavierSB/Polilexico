@@ -3,7 +3,8 @@ import { recall, forget } from "../tabMemory.js";
 import { depart, TICKET } from "./departure.js";
 import { mergeStore } from "./merge.js";
 import { addGames, readStore, writeStore } from "./storage.js";
-import { noteLostTrip, noteSuccess, progress } from "./progress.js";
+import { NOTHING } from "./places.js";
+import { noteLostTrip, noteNothing, noteSuccess, progress } from "./progress.js";
 import { unseal } from "./seal.js";
 
 const COLLECT_MS = 8000;
@@ -12,7 +13,10 @@ export async function settle() {
   const ticket = recall(TICKET);
   if (!ticket) return progress().done ? false : depart();
   forget(TICKET);
+  const nothing = location.hash === NOTHING;
+  if (nothing) history.replaceState(history.state, "", location.pathname);
   if (!location.hash && ticket.hash) history.replaceState(history.state, "", ticket.hash);
+  if (nothing) return noteNothing();
   await receive(ticket).catch(noteLostTrip);
   return false;
 }

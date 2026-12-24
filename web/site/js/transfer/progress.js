@@ -24,6 +24,11 @@ export function noteLostTrip() {
   save(KEY, { ...p, budget: within(p.budget / 2) });
 }
 
+export function noteNothing() {
+  save(KEY, { done: true });
+  return false;
+}
+
 export function noteSuccess(parcel, tookMs) {
   if (parcel.done) return save(KEY, { done: true });
   const pace = Math.min(4, Math.max(0.25, TARGET_MS / tookMs));
