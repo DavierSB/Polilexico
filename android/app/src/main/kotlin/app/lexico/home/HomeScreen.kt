@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
@@ -19,22 +20,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lexico.navigation.Screen
+import app.lexico.navigation.rememberTours
 import app.lexico.ui.board.BoardStyle
+import app.lexico.ui.common.BottomTabs
 import app.lexico.ui.common.Header
+import app.lexico.ui.common.HomeTab
 import app.lexico.ui.common.InfoButton
+import app.lexico.ui.common.HomeTournamentCard
 
 @Composable
 fun HomeScreen(
   menu: Screen, style: BoardStyle, counts: MenuCounts, demoGame: suspend () -> List<String>, hasUpdate: Boolean, onMenu: () -> Unit,
-  back: () -> Unit, go: (Screen) -> Unit,
+  back: () -> Unit, go: (Screen) -> Unit, openTab: (HomeTab) -> Unit,
 ) {
   val presence = rememberPresence()
   val open = rememberProfileOffer(presence, go)
-  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    if (menu == Screen.Home) HomeTopBar(presence, hasUpdate, onMenu, go) else Header(menuTitle(menu), back) { MenuInfo(menu) }
-    DemoBoard(demoGame, style, Modifier.weight(1f, fill = false))
-    menuButtons(menu, counts).forEach { MenuButton(it, open) }
+  Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      if (menu == Screen.Home) HomeTopBar(presence, hasUpdate, onMenu, go) else Header(menuTitle(menu), back) { MenuInfo(menu) }
+      DemoBoard(demoGame, style, Modifier.weight(1f, fill = false))
+      menuButtons(menu, counts).forEach { MenuButton(it, open) }
+      if (menu == Screen.Home) OpenTour(go)
+    }
+    if (menu == Screen.Home) BottomTabs(null, openTab)
   }
+}
+
+@Composable
+private fun OpenTour(go: (Screen) -> Unit) {
+  val tour = rememberTours()?.getOrNull().orEmpty().filter { it.open }.minByOrNull { it.test } ?: return
+  HomeTournamentCard(tour) { go(Screen.Tournament(tour.id)) }
 }
 
 @Composable

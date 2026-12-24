@@ -32,6 +32,7 @@ import app.lexico.online.AdjournedGame
 import app.lexico.online.GAME_GONE
 import app.lexico.online.AccountForm
 import app.lexico.online.LiveGame
+import app.lexico.online.LiveSeat
 import app.lexico.online.Lobby
 import app.lexico.online.Online
 import app.lexico.online.OnlineClient
@@ -41,6 +42,7 @@ import app.lexico.online.OnlineStatsRow
 import app.lexico.online.Person
 import app.lexico.online.Proposal
 import app.lexico.online.RoomInfo
+import app.lexico.online.SESSION_EXPIRED
 import app.lexico.online.Seek
 import app.lexico.online.shrunkPhoto
 import app.lexico.ui.games.GameFolder
@@ -64,12 +66,18 @@ import app.lexico.ui.common.GameItem
 import app.lexico.ui.common.GameSide
 import app.lexico.ui.common.GuestLobbyScreen
 import app.lexico.ui.common.HostLobbyScreen
+import app.lexico.ui.common.LiveItem
 import app.lexico.ui.common.LocalChat
 import app.lexico.ui.common.LocalHomeButton
 import app.lexico.ui.common.LobbyExit
 import app.lexico.ui.common.LocalPhotos
 import app.lexico.ui.common.OnlineAccountScreen
-import app.lexico.ui.common.OnlinePanel
+import app.lexico.ui.common.ClassicLobby
+import app.lexico.ui.common.ClassicLobbyActions
+import app.lexico.ui.common.ClassicLobbyState
+import app.lexico.ui.common.LocalShowLocalTab
+import app.lexico.ui.common.PeopleActions
+import app.lexico.ui.common.TourItem
 import app.lexico.ui.common.OnlinePanelActions
 import app.lexico.ui.common.OnlinePanelState
 import app.lexico.ui.common.OnlineProfileScreen
@@ -91,15 +99,16 @@ import kotlin.random.Random
 
 private const val RIVAL_AWAY = "Tu rival se desconectó."
 private const val RIVAL_CLOCK = " Su reloj sigue corriendo."
+private const val RIVAL_ELSEWHERE = "Tu rival está en otra partida."
 
 private var backupSynced = false
 
 @Composable
-internal fun OnlineAccountRoute(nav: Navigator) {
+internal fun OnlineAccountRoute(nav: Navigator, existing: Boolean = false) {
   val online = rememberOnline()
   val session by online.account.session.collectAsState()
   LaunchedEffect(session != null) { if (session != null) nav.back() }
-  if (session == null) AccountRoute(online, nav)
+  if (session == null) AccountRoute(online, nav, existing)
 }
 
 @Composable
@@ -107,13 +116,12 @@ internal fun NewOnlineClassicRoute(screen: Screen.OnlineNewClassic, lexico: Lexi
   val client = rememberClient(lexico)
   val rival = screen.rival
   val title = rival?.let { "Retar a ${it.name} ${flagOf(it.country)}" } ?: "Buscar clásica"
-  InvolvedGate(client, nav) {
-    NewOnlineClassicScreen(title, if (rival == null) "Publicar búsqueda" else "Enviar reto", nav::back) { time, overtime, single, timed, deadline ->
-      val proposal = Proposal.Classic(time, overtime, single, timed, deadline)
-      if (rival == null) client.publish(proposal) else client.challenge(rival, proposal)
-      preferOnline(Mode.CLASSIC)
-      nav.backTo(Screen.NewClassic)
-    }
+  NewOnlineClassicScreen(title, if (rival == null) "Publicar búsqueda" else "Enviar reto", nav::back) { time, overtime, single, timed, deadline ->
+    val proposal = Proposal.Classic(time, overtime, single, timed, deadline)
+    if (rival == null) client.publish(proposal) else client.challenge(rival, proposal)
+    val play = nav.lastPlay ?: Screen.Play(Mode.CLASSIC)
+    preferOnline(play.mode)
+    nav.backTo(play)
   }
 }
 
@@ -149,7 +157,11 @@ internal fun OnlineProfileRoute(nav: Navigator) {
     }
     Unit
   }
-  val actions = ProfileActions(nav::back, save, photo.change, photo.remove, { showingStats = true }) { online.logOut(); nav.back() }
+  val delete = { password: String, done: (String?) -> Unit ->
+    scope.launch { online.deleteAccount(password).also(done) ?: nav.back() }
+    Unit
+  }
+  val actions = ProfileActions(nav::back, save, photo.change, photo.remove, { showingStats = true }, { online.logOut(); nav.back() }, delete)
   val hasPhoto = OnlinePhotos.key(form.name, form.country) in online.photos.images
   ProvidePhotos(online, Lobby()) { OnlineProfileScreen(form, hasPhoto, busy, notice, editing, { editing = it; notice = null }, actions) }
   if (showingStats) StatsPopup(online) { showingStats = false }
@@ -158,7 +170,7 @@ internal fun OnlineProfileRoute(nav: Navigator) {
 @Composable
 private fun StatsPopup(online: Online, onClose: () -> Unit) {
   val loaded by produceState<Result<List<OnlineStatsRow>>?>(null) {
-    value = online.account.token()?.let { online.api.stats(it) } ?: Result.failure(Exception("La sesión caducó: vuelve a entrar."))
+    value = online.account.token()?.let { online.api.stats(it) } ?: Result.failure(Exception(SESSION_EXPIRED))
   }
   StatsDialog(loaded?.getOrNull()?.let(::statsSections), loaded?.exceptionOrNull()?.message, onClose)
 }
@@ -202,7 +214,7 @@ internal fun ReturnToOnlineGame(nav: Navigator) {
 }
 
 @Composable
-private fun AccountRoute(online: Online, nav: Navigator) {
+private fun AccountRoute(online: Online, nav: Navigator, existing: Boolean) {
   val scope = rememberCoroutineScope()
   var busy by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf<String?>(null) }
@@ -216,7 +228,7 @@ private fun AccountRoute(online: Online, nav: Navigator) {
     }
     Unit
   }
-  OnlineAccountScreen(busy, error, photo.image, photo.pick, nav::back, { submit(true, it) }) { submit(false, it) }
+  OnlineAccountScreen(busy, error, photo.image, photo.pick, nav::back, { submit(true, it) }, { submit(false, it) }, existing)
 }
 
 private class ChosenPhoto(val base64: String?, val image: ImageBitmap?, val pick: () -> Unit)
@@ -249,19 +261,17 @@ internal fun OnlinePanelHost(session: OnlineSession, mode: Mode, online: Online,
   val refused by client.refused.collectAsState()
   JumpWhenSeated(room?.id) { nav.go(Screen.OnlinePlay) }
   val composer = remember { Composer() }
-  val duplicate = mode == Mode.DUPLICATE
   val state = OnlinePanelState(
     refused ?: status, room != null && game?.state?.value?.result == null,
-    lobby.seeks.filter { it.duplicate == duplicate }.map(::seekItem), classic = !duplicate,
-    games = lobby.games.filter { it.duplicate == duplicate }.sortedBy { it.id.hashCode() xor peopleSeed }.map(::gameItem),
-    adjourned = lobby.adjourned.filter { it.duplicate == duplicate }
-      .map(::adjournedItem),
+    lobby.seeks.map(::seekItem), classic = true, games = othersGames(lobby, session), adjourned = lobby.adjourned.map(::adjournedItem),
     people = shuffledPeople(lobby.people).map { personItem(it, lobby) },
   )
   ProvidePhotos(online, lobby) {
     ProfileHost(online, ProfileContext(client, composer, nav::go)) {
-      AwaitingReconnection(rememberOffline(client) && refused == null) { OnlinePanel(state, panelActions(client, lobby, nav, composer)) }
-      if (room == null) MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer) { client.resume(it); nav.go(Screen.OnlinePlay) }
+      AwaitingReconnection(rememberOffline(client) && refused == null) {
+        ClassicLobby(classicState(state, lobby, rememberTours()), classicActions(client, lobby, nav, composer), duplicate = mode == Mode.DUPLICATE)
+      }
+      MessageDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer) { client.openGame(it); nav.go(Screen.OnlinePlay) }
     }
   }
 }
@@ -286,6 +296,37 @@ private fun JumpWhenSeated(roomId: String?, jump: () -> Unit) {
   }
 }
 
+internal fun resumeOrAsk(client: OnlineClient, game: AdjournedGame, nav: Navigator) {
+  if (game.duplicate || game.untimed) { client.resume(game); nav.go(Screen.OnlinePlay) } else client.askResume(game)
+}
+
+private fun othersGames(lobby: Lobby, me: OnlineSession): List<GameItem> =
+  lobby.games.filterNot { plays(it, me) }.sortedBy { it.id.hashCode() xor peopleSeed }.map(::gameItem)
+
+private fun plays(g: LiveGame, me: OnlineSession): Boolean =
+  g.players.zip(g.countries).any { (name, country) -> name == me.name && country == me.country }
+
+private fun classicState(state: OnlinePanelState, lobby: Lobby, tours: Result<List<TourItem>>?): ClassicLobbyState {
+  val challenges = lobby.invites.filter { !it.duplicate && !it.resume } + lobby.seeks.filter { !it.duplicate && it.mine && it.to.isNotEmpty() }
+  val offers = challenges + lobby.seeks.filter { it.duplicate }
+  return ClassicLobbyState(
+    state.status, state.inRoom, offers.map(::seekItem), onlineGames(lobby), state.people,
+    tours?.getOrNull().orEmpty().filter { !it.ended }, state.adjourned, state.games,
+  )
+}
+
+@Composable
+private fun classicActions(client: OnlineClient, lobby: Lobby, nav: Navigator, composer: Composer): ClassicLobbyActions {
+  val panel = panelActions(client, lobby, nav, composer)
+  return ClassicLobbyActions(
+    resume = panel.resume, accept = panel.accept, cancel = panel.cancel,
+    openGame = { openOnlineGame(client, lobby, it, nav) }, allGames = { nav.go(Screen.Games) },
+    people = PeopleActions(panel.write, panel.challenge, panel.watch, panel.resumeAdjourned), toLocal = LocalShowLocalTab.current,
+    openTour = { nav.go(Screen.Tournament(it)) }, allTours = { nav.go(Screen.Tournaments) },
+    resumeAdjourned = panel.resumeAdjourned, seenAdjourned = panel.seenAdjourned, createDuplicate = panel.createDuplicate,
+  )
+}
+
 private fun panelActions(client: OnlineClient, lobby: Lobby, nav: Navigator, composer: Composer): OnlinePanelActions {
   val seekOf = { id: String -> (lobby.seeks + lobby.invites).find { it.id == id } }
   return OnlinePanelActions(
@@ -294,7 +335,8 @@ private fun panelActions(client: OnlineClient, lobby: Lobby, nav: Navigator, com
     accept = { id -> seekOf(id)?.let { client.accept(it); nav.go(Screen.OnlinePlay) } },
     cancel = { id -> seekOf(id)?.let(client::cancel) }, start = { id -> seekOf(id)?.let { client.startSeek(it); nav.go(Screen.OnlinePlay) } },
     watch = { id -> lobby.games.find { it.id == id }?.let { client.watch(it); nav.go(Screen.OnlinePlay) } },
-    resumeAdjourned = { id -> lobby.adjourned.find { it.id == id }?.let { client.resume(it); nav.go(Screen.OnlinePlay) } },
+    resumeAdjourned = { id -> lobby.adjourned.find { it.id == id }?.let { resumeOrAsk(client, it, nav) } },
+    openLive = { id -> client.reopen(id); nav.go(Screen.OnlinePlay) },
     seenAdjourned = { id -> lobby.adjourned.find { it.id == id }?.let(client::seen) },
     challenge = { nav.go(Screen.OnlineNewClassic(Person(it.name, it.country, it.busy))) },
     write = { composer.write(ChatContact(it.name, it.country, ContactGroup.OTHERS)) },
@@ -309,12 +351,14 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
   val status by client.status.collectAsState()
   val ended by client.ended.collectAsState()
   val rivalOnline by client.rivalOnline.collectAsState()
+  val elsewhere by client.rivalElsewhere.collectAsState()
   val watchers by client.watchers.collectAsState()
   val finalDeadline by client.finalDeadline.collectAsState()
   val result = game?.state?.collectAsState()?.value?.result
   val over = result != null
   LaunchedEffect(result?.recordPath) { result?.recordPath?.takeIf { it.isNotEmpty() }?.let(lexico.onlineRecords::add) }
-  val shown = status ?: ended ?: (RIVAL_AWAY + RIVAL_CLOCK).takeUnless { rivalOnline || over || !info.timed } ?: notice
+  val shown = status ?: ended ?: (RIVAL_AWAY + RIVAL_CLOCK).takeUnless { rivalOnline || over || !info.timed }
+    ?: RIVAL_ELSEWHERE.takeIf { elsewhere && !over && info.timed } ?: notice
   var adjourning by remember { mutableStateOf(false) }
   game?.let {
     ClassicPlay(
@@ -384,7 +428,7 @@ private fun WithChat(client: OnlineClient, info: RoomInfo, content: @Composable 
   val fallback = remember(info.id, list.isEmpty()) { list.filter { it.group == ContactGroup.RIVALS }.randomOrNull() }
   val entry = remember { ChatEntry { composer.write() } }
   CompositionLocalProvider(LocalChat provides entry) {
-    ProfileHost(rememberOnline(), ProfileContext(client, composer, {}, inGame = true)) { content(); MessageDialogs(client, list, fallback, composer, client::resume) }
+    ProfileHost(rememberOnline(), ProfileContext(client, composer, {}, inGame = true)) { content(); MessageDialogs(client, list, fallback, composer, client::openGame) }
   }
 }
 
@@ -485,12 +529,15 @@ internal fun personItem(p: Person, lobby: Lobby): PersonItem = personItem(p).cop
 internal fun adjournedWith(p: Person, lobby: Lobby): AdjournedGame? =
   lobby.adjourned.find { !it.duplicate && !it.untimed && it.result.isEmpty() && it.opponent == p.name && it.country == p.country }
 
-private fun adjournedItem(a: AdjournedGame): AdjournedItem = with(a.turn) {
+internal fun adjournedItem(a: AdjournedGame): AdjournedItem = with(a.turn) {
   AdjournedItem(
     a.id, a.opponent, a.country, a.online, a.busy, a.result, a.duplicate, a.untimed,
-    CorrView(deadlineMs, dueAt, myTurn, myScore, rivalScore, warned, fresh, reason),
+    CorrView(deadlineMs, dueAt, myTurn, myScore, rivalScore, warned, fresh, reason), a.tourId, a.tourName, a.leg,
   )
 }
+
+internal fun liveItem(s: LiveSeat): LiveItem =
+  LiveItem(s.id, s.opponent, s.country, s.myTurn, s.myMs, s.rivalMs, s.myScore, s.rivalScore, s.result, s.at)
 
 private fun gameOf(p: Person, games: List<LiveGame>): String? =
   games.find { g -> g.players.zip(g.countries).any { (name, country) -> name == p.name && country == p.country } }?.id

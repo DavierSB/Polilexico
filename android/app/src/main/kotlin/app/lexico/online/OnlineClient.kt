@@ -26,6 +26,7 @@ private const val MOVES_SIZE = 10
 private const val UNSENT = "Sin conexión: la jugada no se envió."
 const val GAME_GONE = "La partida ya no está disponible."
 private const val NOTICE_MS = 5_000L
+private val POPUP_KINDS = setOf("started", "ending", "final")
 const val ADJOURNED = "Partida aplazada."
 
 class OnlineClient internal constructor(private val online: Online, private val lexico: Lexico) : ClassicRemote {
@@ -41,6 +42,10 @@ class OnlineClient internal constructor(private val online: Online, private val 
   val refused: StateFlow<String?> = _refused.asStateFlow()
   private val _lobby = MutableStateFlow(Lobby())
   val lobby: StateFlow<Lobby> = _lobby.asStateFlow()
+  private val _tourTick = MutableStateFlow(0)
+  val tourTick: StateFlow<Int> = _tourTick.asStateFlow()
+  private val _tourPopups = MutableStateFlow<List<OnlineEvent.TourNotice>>(emptyList())
+  internal val tourPopups: StateFlow<List<OnlineEvent.TourNotice>> = _tourPopups.asStateFlow()
   private val _room = MutableStateFlow<RoomInfo?>(null)
   val room: StateFlow<RoomInfo?> = _room.asStateFlow()
   private val _game = MutableStateFlow<ClassicGame?>(null)
@@ -73,8 +78,17 @@ class OnlineClient internal constructor(private val online: Online, private val 
   private val _lastTo = MutableStateFlow<Person?>(null)
   val lastTo: StateFlow<Person?> = _lastTo.asStateFlow()
 
-  private val _adjournAsk = MutableStateFlow<String?>(null)
-  val adjournAsk: StateFlow<String?> = _adjournAsk.asStateFlow()
+  private val _adjournAsk = MutableStateFlow<Ask?>(null)
+  val adjournAsk: StateFlow<Ask?> = _adjournAsk.asStateFlow()
+
+  private val _resumeAsk = MutableStateFlow<Ask?>(null)
+  val resumeAsk: StateFlow<Ask?> = _resumeAsk.asStateFlow()
+
+  private val _bulletin = MutableStateFlow<String?>(null)
+  val bulletin: StateFlow<String?> = _bulletin.asStateFlow()
+
+  private val _rivalElsewhere = MutableStateFlow(false)
+  val rivalElsewhere: StateFlow<Boolean> = _rivalElsewhere.asStateFlow()
 
   private val _rivalAwaySince = MutableStateFlow<Long?>(null)
   val rivalAwaySince: StateFlow<Long?> = _rivalAwaySince.asStateFlow()
@@ -152,8 +166,34 @@ class OnlineClient internal constructor(private val online: Online, private val 
   }
 
   fun answerAdjourn(accept: Boolean) {
+    val code = _adjournAsk.value?.code.orEmpty()
     _adjournAsk.value = null
-    send(adjournReply(accept))
+    send(adjournReply(code, accept))
+  }
+
+  fun answerResume(accept: Boolean) {
+    val ask = _resumeAsk.value ?: return
+    _resumeAsk.value = null
+    if (accept) forget()
+    send(resumeReply(ask.code, accept))
+  }
+
+  fun askResume(game: AdjournedGame) {
+    sendWhenOnline(roomAction("resume", game.id))
+    announce("Solicitud enviada a ${game.opponent}.")
+  }
+
+  fun reopen(id: String) {
+    forget()
+    sendWhenOnline(roomAction("join", id))
+  }
+
+  fun openGame(code: String) {
+    if (_lobby.value.live.any { it.id == code } || _moves.value.any { it.code == code && it.live }) reopen(code) else resume(code)
+  }
+
+  fun dismissBulletin() {
+    _bulletin.value = null
   }
 
   fun seen(game: AdjournedGame) {
@@ -235,6 +275,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
   }.getOrNull()
 
   fun forget() {
+    _adjournAsk.value = _adjournAsk.value?.takeIf { it.code.isNotEmpty() && it.code != _room.value?.id }
     _game.value?.close()
     _room.value = null
     _game.value = null
@@ -244,7 +285,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
     _ended.value = null
     _rivalOnline.value = true
     _rivalAwaySince.value = null
-    _adjournAsk.value = null
+    _rivalElsewhere.value = false
     _watchers.value = emptyList()
     _finalDeadline.value = null
   }
@@ -267,6 +308,8 @@ class OnlineClient internal constructor(private val online: Online, private val 
   fun seatedInGame(): Boolean = _room.value?.watching == false && !finished() && _ended.value == null
 
   fun seatedInTimedGame(): Boolean = seatedInGame() && _room.value?.timed == true
+
+  fun hasLiveGames(): Boolean = _lobby.value.live.any { it.result.isEmpty() }
 
   @Synchronized
   fun shutDown() {
@@ -294,7 +337,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
 
   @Synchronized
   private fun disconnectIfIdle() {
-    if (users > 0 || seatedInGame()) return
+    if (users > 0 || seatedInGame() || hasLiveGames()) return
     link?.close()
     link = null
     _connected.value = false
@@ -328,18 +371,22 @@ class OnlineClient internal constructor(private val online: Online, private val 
       is OnlineEvent.Record -> keepRecord(e)
       is OnlineEvent.Rejected -> flash(e.reason)
       is OnlineEvent.Rival -> rival(e)
-      is OnlineEvent.AdjournAsk -> _adjournAsk.value = e.name
+      is OnlineEvent.AdjournAsk -> _adjournAsk.value = e.ask
+      is OnlineEvent.ResumeAsk -> _resumeAsk.value = e.ask
+      is OnlineEvent.ResumeDeclined -> announce("${e.ask.name} no quiere retomar ahora.")
       is OnlineEvent.Closed -> closed(e.reason.ifEmpty { "La sala se cerró." })
       is OnlineEvent.Chat -> heard(ChatLine(e.from, e.text, room = true))
       is OnlineEvent.Tell -> if (personKey(e.name, e.country) !in online.store.ignored) heard(ChatLine(e.name, e.text, e.country))
       is OnlineEvent.Watchers -> _watchers.value = e.people
       is OnlineEvent.DuplicateOffer -> _offer.value = e.code
       is OnlineEvent.Moved -> heardMove(e.move)
+      is OnlineEvent.TourNotice -> tourNotice(e)
     }
   }
 
   private fun heardMove(move: CorrMove) {
-    if (seatedInTimedGame()) return
+    if (move.live && move.code == _room.value?.id) return
+    if (!move.live && seatedInTimedGame()) return
     _moves.value = (_moves.value.filterNot { it.code == move.code } + move).takeLast(MOVES_SIZE)
   }
 
@@ -351,7 +398,25 @@ class OnlineClient internal constructor(private val online: Online, private val 
 
   private fun rival(e: OnlineEvent.Rival) {
     _rivalOnline.value = e.online
+    _rivalElsewhere.value = e.online && e.elsewhere
     _rivalAwaySince.value = if (e.online) null else SystemClock.elapsedRealtime() - e.awayMs
+  }
+
+  private fun tourNotice(e: OnlineEvent.TourNotice) {
+    _tourTick.value++
+    if (e.kind in POPUP_KINDS) _tourPopups.value = _tourPopups.value + e else announce(e.text)
+  }
+
+  fun dropTourPopup() {
+    _tourPopups.value = _tourPopups.value.drop(1)
+  }
+
+  private fun announce(text: String) {
+    _bulletin.value = text
+    scope.launch {
+      delay(NOTICE_MS)
+      if (_bulletin.value == text) _bulletin.value = null
+    }
   }
 
   private fun flash(text: String) {

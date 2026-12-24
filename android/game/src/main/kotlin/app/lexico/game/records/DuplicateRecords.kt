@@ -3,8 +3,8 @@ package app.lexico.game.records
 import android.content.Context
 import app.lexico.game.modes.duplicate.DuplicateSetup
 
-class DuplicateRecords(context: Context) {
-  private val store = RecordStore(context, "records_duplicate")
+class DuplicateRecords(context: Context, name: String = "records_duplicate") {
+  private val store = RecordStore(context, name)
 
   fun best(setup: DuplicateSetup): Int = store.best(key(setup))
 

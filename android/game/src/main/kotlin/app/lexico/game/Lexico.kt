@@ -61,6 +61,8 @@ class Lexico(private val context: Context) {
 
   val duplicateRecords = DuplicateRecords(context)
 
+  val poliDuplicateRecords = DuplicateRecords(context, "records_polidup")
+
   val anagramRecords = AnagramRecords(context)
 
   val wordData = WordData(context)
@@ -92,6 +94,8 @@ class Lexico(private val context: Context) {
   suspend fun newWifiEndgame(setup: EndgameSetup): ClassicGame = ClassicGame.startEndgameHost(setup, newId(), savedGames, scope)
 
   suspend fun newDuplicate(setup: DuplicateSetup): DuplicateGame = DuplicateGame.start(setup, newId(), savedGames, scope)
+
+  suspend fun newPoliDuplicate(setup: DuplicateSetup): DuplicateGame = DuplicateGame.startPoli(setup, newId(), savedGames, scope)
 
   suspend fun newSprint(setup: SprintSetup): SprintGame = SprintGame.start(setup, newId(), savedGames, scope)
 

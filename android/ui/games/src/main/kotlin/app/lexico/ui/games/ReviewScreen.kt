@@ -38,7 +38,7 @@ fun ReviewScreen(
   var dialog by remember { mutableStateOf(if (review.turns.isEmpty() || atEndgame) ReviewDialog.NONE else ReviewDialog.OPENING) }
   val go = { i: Int -> page = i.coerceIn(0, review.turns.lastIndex) }
   Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Header(title(review.turns.getOrNull(page)), onBack, titleLines = 2) { ReviewActions(review.turns.getOrNull(page)?.bag, chartName(review), onTheme) { dialog = it } }
+    Header(title(review.turns.getOrNull(page)), onBack, titleLines = 2, chip = false) { ReviewActions(review.turns.getOrNull(page)?.bag, chartName(review), onTheme) { dialog = it } }
     if (review.turns.isEmpty()) return@Column Text("La partida no tiene turnos.")
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
       val height = maxHeight

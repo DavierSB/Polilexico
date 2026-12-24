@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,10 +64,11 @@ fun timeLeft(dueAt: Long, now: Long): String {
 }
 
 @Composable
-internal fun CorrespondenceList(games: List<AdjournedItem>, open: (String) -> Unit) {
-  if (games.isEmpty()) return
+internal fun CorrespondenceList(games: List<AdjournedItem>, live: List<LiveItem>, open: (String) -> Unit, openLive: (String) -> Unit) {
+  if (games.isEmpty() && live.isEmpty()) return
   val now by produceState(System.currentTimeMillis()) { while (true) { delay(TICK_MS); value = System.currentTimeMillis() } }
-  CorrespondenceHead(games.count { it.turn.myTurn })
+  CorrespondenceHead(games.count { it.turn.myTurn } + live.count { it.myTurn })
+  LiveList(live, openLive)
   games.sortedBy { it.turn.dueAt }.forEach { CorrCard(it, now) { open(it.id) } }
 }
 
@@ -85,17 +87,21 @@ private fun CorrespondenceHead(mine: Int) {
 }
 
 @Composable
-private fun CorrCard(g: AdjournedItem, now: Long, onClick: () -> Unit) {
+internal fun TurnCard(mine: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
   val colors = MaterialTheme.colorScheme
   val shape = RoundedCornerShape(16.dp)
-  val mine = g.turn.myTurn
   Row(
     Modifier.fillMaxWidth().alpha(if (mine) 1f else 0.78f).clip(shape)
       .background(if (mine) colors.primaryContainer else colors.surfaceVariant, shape)
       .border(BorderStroke(1.dp, if (mine) colors.primary else colors.outlineVariant), shape)
       .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-  ) {
+    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, content = content,
+  )
+}
+
+@Composable
+private fun CorrCard(g: AdjournedItem, now: Long, onClick: () -> Unit) {
+  TurnCard(g.turn.myTurn, onClick) {
     PersonAvatar(g.opponent, g.country, size = 44.dp)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       NameFlag(g.opponent, g.country)
@@ -123,7 +129,7 @@ private fun CorrChips(turn: CorrView, now: Long) {
 }
 
 @Composable
-private fun CorrChip(text: String, background: Color, content: Color) {
+internal fun CorrChip(text: String, background: Color, content: Color) {
   Text(
     text, Modifier.background(background, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp),
     fontSize = 12.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1,
@@ -131,13 +137,13 @@ private fun CorrChip(text: String, background: Color, content: Color) {
 }
 
 @Composable
-private fun CorrScore(mine: Int, rival: Int) {
+internal fun CorrScore(mine: Int, rival: Int) {
   val lead = MaterialTheme.colorScheme.primary
   Text(
     buildAnnotatedString {
-      withStyle(SpanStyle(color = if (mine > rival) lead else Color.Unspecified)) { append("$mine") }
+      withStyle(SpanStyle(color = lead)) { append("$mine") }
       withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" – ") }
-      withStyle(SpanStyle(color = if (rival > mine) lead else Color.Unspecified)) { append("$rival") }
+      append("$rival")
     },
     fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1,
   )
@@ -151,6 +157,7 @@ internal fun verdictLines(g: AdjournedItem): Pair<String, String> {
   return title to when (g.turn.reason) {
     "timeout" -> if (won) "$who no jugó a tiempo dos turnos seguidos. $score" else "No jugaste a tiempo dos turnos seguidos en tu partida con $who. $score"
     "resign" -> if (won) "$who se rindió. $score" else "Te rendiste en tu partida con $who. $score"
+    "adjudicated" -> "El torneo terminó y tu partida con $who se adjudicó por puntos. $score"
     else -> "Tu partida con $who terminó. $score"
   }
 }

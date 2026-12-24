@@ -58,6 +58,8 @@ private fun MoveNotices(client: OnlineClient, play: (String) -> Unit) {
 
 internal fun moveText(m: CorrMove): String {
   val what = when (m.kind) {
+    "start" -> "Empezó la partida"
+    "end" -> when (m.result) { "win" -> "Ganaste"; "loss" -> "Perdiste"; else -> "Empate" }
     "play" -> "Jugó ${m.word} · ${m.points} pts"
     "exchange" -> if (m.tiles > 0) "Cambió ${m.tiles} fichas" else "Cambió fichas"
     "pass" -> "Pasó"

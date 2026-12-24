@@ -30,7 +30,7 @@ private fun Invites(online: Online, client: OnlineClient, nav: Navigator, refuse
   val room by client.room.collectAsState()
   val invite = lobby.invites.firstOrNull() ?: return DuplicateOffer(online, client, nav, refuse, modifier)
   if (refuse && !invite.resume) return LaunchedEffect(invite.id) { client.decline(invite) }
-  if (!canInterrupt(nav.current, room)) return
+  if (!canInvite(nav.current, room)) return
   ProvidePhotos(online, lobby) { InviteProfiles(online, client, lobby, nav) { Invite(client, invite, nav, modifier) } }
 }
 
@@ -38,7 +38,7 @@ private fun Invites(online: Online, client: OnlineClient, nav: Navigator, refuse
 private fun Invite(client: OnlineClient, invite: Seek, nav: Navigator, modifier: Modifier) {
   var confirming by remember(invite.id) { mutableStateOf(false) }
   val accept = { confirming = false; client.accept(invite); nav.go(Screen.OnlinePlay) }
-  InviteCard(seekItem(invite), onAccept = { if (nav.current.isGame) confirming = true else accept() }, onDecline = { client.decline(invite) }, modifier)
+  InviteCard(seekItem(invite), onAccept = { if (nav.current.isGame && nav.current != Screen.OnlinePlay) confirming = true else accept() }, onDecline = { client.decline(invite) }, modifier)
   if (confirming) ConfirmDialog(LEAVE_GAME, yes = "Aceptar", no = "Cancelar", onYes = accept) { confirming = false }
 }
 
@@ -68,6 +68,8 @@ private fun InviteProfiles(online: Online, client: OnlineClient, lobby: Lobby, n
     ComposerDialogs(client, contacts(lobby, emptyList(), emptyList()), null, composer)
   }
 }
+
+private fun canInvite(screen: Screen, room: RoomInfo?): Boolean = !screen.isNearby && (room == null || room.watching || !room.duplicate)
 
 private fun canInterrupt(screen: Screen, room: RoomInfo?): Boolean =
   screen != Screen.OnlinePlay && !screen.isNearby && (room == null || room.watching)

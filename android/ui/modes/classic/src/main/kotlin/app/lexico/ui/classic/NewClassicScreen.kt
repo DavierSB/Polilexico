@@ -21,7 +21,6 @@ import app.lexico.ui.common.ChallengeModeSelector
 import app.lexico.ui.common.ChoiceOptions
 import app.lexico.ui.common.CreateRoomButton
 import app.lexico.ui.common.FitColumn
-import app.lexico.ui.common.OnlineTab
 import app.lexico.ui.common.SavedButtons
 import app.lexico.ui.common.SavedShortcuts
 import app.lexico.ui.common.SwitchPrompt
@@ -34,17 +33,14 @@ import app.lexico.ui.common.WifiTip
 
 @Composable
 fun NewClassicScreen(
-  online: OnlineTab, saved: SavedShortcuts, onBack: () -> Unit, onStart: (ClassicConfig) -> Unit, onHost: (ClassicConfig, String) -> Unit, onJoin: (String) -> Unit,
+  top: @Composable () -> Unit, saved: SavedShortcuts, onStart: (ClassicConfig) -> Unit, onHost: (ClassicConfig, String) -> Unit, onJoin: (String) -> Unit,
 ) {
   val form = rememberClassicForm()
   var chosen by remember { mutableStateOf(false) }
-  var tab by remember { mutableStateOf(if (online.preferred) RivalTab.ONLINE else RivalTab.LOCAL) }
-  val choose = { t: RivalTab -> tab = t; online.onChosen(t == RivalTab.ONLINE) }
   val back = { chosen = false; form.human = false }
   BackHandler(enabled = chosen, onBack = back)
   when {
-    !chosen && tab == RivalTab.ONLINE -> OnlineStep(online, onBack, choose)
-    !chosen -> LocalStep(form, saved, online.label(), onBack, choose) { chosen = true }
+    !chosen -> LocalStep(form, saved, top) { chosen = true }
     !form.human -> SettingsStep(form, back) { onStart(form.toConfig()) }
     form.wifi -> WifiStep(form, back, onHost = { onHost(form.toConfig(), form.myName.trim()) }) { onJoin(form.myName.trim()) }
     else -> SharedStep(form, back) { onStart(form.toConfig()) }
@@ -52,11 +48,10 @@ fun NewClassicScreen(
 }
 
 @Composable
-private fun LocalStep(form: ClassicForm, saved: SavedShortcuts, onlineLabel: String, onBack: () -> Unit, onTab: (RivalTab) -> Unit, onChosen: () -> Unit) {
+private fun LocalStep(form: ClassicForm, saved: SavedShortcuts, top: @Composable () -> Unit, onChosen: () -> Unit) {
   var asking by remember { mutableStateOf(false) }
   Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Header("Clásica", onBack)
-    RivalTabs(RivalTab.LOCAL, onlineLabel, onTab)
+    top()
     Box(Modifier.weight(1f)) {
       FitColumn(10.dp) {
         BotRival(form)
@@ -67,15 +62,6 @@ private fun LocalStep(form: ClassicForm, saved: SavedShortcuts, onlineLabel: Str
     SavedButtons(saved)
   }
   if (asking) LocalHumansDialog(onClose = { asking = false }) { wifi -> asking = false; form.human = true; form.wifi = wifi; form.starter = 0; onChosen() }
-}
-
-@Composable
-private fun OnlineStep(online: OnlineTab, onBack: () -> Unit, onTab: (RivalTab) -> Unit) {
-  Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Header("Clásica", onBack)
-    RivalTabs(RivalTab.ONLINE, online.label(), onTab)
-    online.content()
-  }
 }
 
 @Composable

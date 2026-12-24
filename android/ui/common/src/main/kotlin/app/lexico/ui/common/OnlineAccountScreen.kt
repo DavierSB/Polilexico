@@ -72,9 +72,9 @@ fun flagOf(code: String): String = Country(code, "").flag
 @Composable
 fun OnlineAccountScreen(
   busy: Boolean, error: String?, photo: ImageBitmap?, onPickPhoto: () -> Unit, onBack: () -> Unit,
-  onSignUp: (AccountInput) -> Unit, onLogIn: (AccountInput) -> Unit,
+  onSignUp: (AccountInput) -> Unit, onLogIn: (AccountInput) -> Unit, startExisting: Boolean = false,
 ) {
-  var existing by rememberSaveable { mutableStateOf(false) }
+  var existing by rememberSaveable { mutableStateOf(startExisting) }
   var input by remember { mutableStateOf(AccountInput("", DEFAULT_COUNTRY, "", "")) }
   FitColumn(10.dp) {
     Header("En línea", onBack)
@@ -84,6 +84,7 @@ fun OnlineAccountScreen(
       AccountFields(input, existing) { input = it }
       error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
       AccountButton(if (existing) "Entrar" else "Crear cuenta", busy, valid(input)) { if (existing) onLogIn(input) else onSignUp(input) }
+      if (existing) ForgotPasswordButton()
     }
   }
 }

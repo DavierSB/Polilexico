@@ -46,8 +46,14 @@ class FinishedGames internal constructor(private val dir: File, private val onli
   fun record(path: String): Pair<String, String> = File(path).readText() to File(path.removeSuffix("-log.json") + ".gcg").readText()
 
   fun keep(log: String, gcg: String, watched: Boolean): String {
+    return write((if (watched) WATCHED else "") + "duplicate-" + SimpleDateFormat(STAMP, Locale.US).format(Date()), log, gcg)
+  }
+
+  suspend fun keepRecordGame(id: Long, log: String, gcg: String): String = engine { write("${WATCHED}record-$id", log, gcg) }
+
+  private fun write(name: String, log: String, gcg: String): String {
     dir.mkdirs()
-    val base = File(dir, (if (watched) WATCHED else "") + "duplicate-" + SimpleDateFormat(STAMP, Locale.US).format(Date())).path
+    val base = File(dir, name).path
     File("$base.gcg").writeText(gcg)
     return File("$base-log.json").apply { writeText(log) }.path
   }

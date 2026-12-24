@@ -20,7 +20,7 @@ import app.lexico.ui.sprint.SprintConfig
 sealed interface Screen {
   data object Home : Screen
   data object Study : Screen
-  data object NewClassic : Screen
+  data class Play(val mode: Mode) : Screen
   data class Classic(val config: ClassicConfig) : Screen
   data class WifiHost(val config: ClassicConfig, val name: String) : Screen
   data class WifiJoin(val name: String) : Screen
@@ -34,7 +34,6 @@ sealed interface Screen {
   data class EndgameWifiJoin(val name: String) : Screen
   data class RaceHost(val setup: RaceSetup, val name: String) : Screen
   data class RaceJoin(val game: RaceGame, val name: String) : Screen
-  data object NewDuplicate : Screen
   data class Duplicate(val config: DuplicateConfig) : Screen
   data object Minigames : Screen
   data object NewRecall : Screen
@@ -43,6 +42,8 @@ sealed interface Screen {
   data class Sprint(val config: SprintConfig, val run: Int = 0) : Screen
   data object NewAnagram : Screen
   data class Anagram(val config: AnagramConfig) : Screen
+  data object NewPoliDuplicate : Screen
+  data class PoliDuplicate(val config: DuplicateConfig) : Screen
   data class Analyzer(val editor: PositionEditor = PositionEditor()) : Screen
   data class PositionReview(val position: EditedPosition) : Screen
   data object Anagrammer : Screen
@@ -60,17 +61,23 @@ sealed interface Screen {
   data class Continue(val saved: SavedGame) : Screen
   data class FinishedFolder(val folder: GameFolder) : Screen
   data class Review(val path: String, val atEndgame: Boolean = false) : Screen
+  data class RecordReview(val game: Long) : Screen
   data object Stats : Screen
   data object OnlineAccount : Screen
+  data object OnlineLogIn : Screen
   data class OnlineNewClassic(val rival: Person? = null) : Screen
   data object OnlineNewDuplicate : Screen
   data object OnlineProfile : Screen
   data object OnlinePlay : Screen
+  data object People : Screen
+  data object Tournaments : Screen
+  data class Tournament(val id: String) : Screen
+  data class TourGame(val tour: String, val id: String) : Screen
+  data object Games : Screen
 
   val isGame: Boolean get() = this is Classic || this is WifiHost || this is WifiJoin || this is DuplicateWifiHost || this is DuplicateWifiJoin || this is Endgame || this is EndgameRetry || this is EndgameReplay ||
-    this is EndgameWifiHost || this is EndgameWifiJoin || this is RaceHost || this is RaceJoin || this is Duplicate || this is Recall || this is Sprint || this is Anagram || this is Continue || this is OnlinePlay
+    this is EndgameWifiHost || this is EndgameWifiJoin || this is RaceHost || this is RaceJoin || this is Duplicate || this is Recall || this is Sprint || this is Anagram || this is PoliDuplicate || this is Continue || this is OnlinePlay || this is TourGame
 
-  val hasBoard: Boolean get() = isGame || this is Analyzer || this is PositionReview || this is Review
+  val hasBoard: Boolean get() = isGame || this is Analyzer || this is PositionReview || this is Review || this is RecordReview
 
-  val isActivity: Boolean get() = hasBoard || this is Anagrammer || this is ListStudy || this is ListTest || this is Stats
 }

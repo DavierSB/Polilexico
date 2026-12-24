@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import app.lexico.BuildConfig
 import app.lexico.R
 import app.lexico.update.UPDATE_YELLOW
 import app.lexico.home.Logo
@@ -34,7 +35,7 @@ fun SideMenu(
     CommunityItem(onCommunity)
     ContactItem(onContact)
     MenuItem("Acerca de", selected = false, onAbout)
-    UpdateItem(hasUpdate, progress, onUpdate)
+    if (BuildConfig.SELF_UPDATE) UpdateItem(hasUpdate, progress, onUpdate)
   }
 }
 

@@ -28,7 +28,7 @@ internal fun AdjournDialogs(client: OnlineClient, info: RoomInfo, over: Boolean,
   val rivalOnline by client.rivalOnline.collectAsState()
   val ask by client.adjournAsk.collectAsState()
   if (confirming) AdjournConfirm(rivalOf(info), rivalOnline, onYes = { onConfirmed(); client.adjourn() }, onNo = onConfirmed)
-  ask?.let { AdjournAskDialog(it, onAccept = { client.answerAdjourn(true) }, onDecline = { client.answerAdjourn(false) }) }
+  ask?.takeIf { it.code.isEmpty() || it.code == info.id }?.let { AdjournAskDialog(it.name, onAccept = { client.answerAdjourn(true) }, onDecline = { client.answerAdjourn(false) }) }
   if (!over && info.timed) RivalAwayPrompt(client, rivalOf(info))
 }
 

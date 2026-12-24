@@ -6,12 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.lexico.ui.common.ChallengeModeSelector
 import app.lexico.ui.common.Durations
-import app.lexico.ui.common.Header
 import app.lexico.ui.common.RecordCard
 import app.lexico.ui.common.RulesButton
 import app.lexico.ui.common.SectionTitle
-import app.lexico.ui.common.OnlineTab
 import app.lexico.ui.common.SavedButtons
 import app.lexico.ui.common.SavedShortcuts
 import app.lexico.ui.common.SwitchPrompt
@@ -48,63 +41,29 @@ data class DuplicateConfig(
 
 @Composable
 fun NewDuplicateScreen(
-  online: OnlineTab, saved: SavedShortcuts, onBack: () -> Unit, recordFor: (DuplicateConfig) -> Int, onStart: (DuplicateConfig) -> Unit,
+  top: @Composable () -> Unit, saved: SavedShortcuts, recordFor: (DuplicateConfig) -> Int, onStart: (DuplicateConfig) -> Unit,
   onHost: (WifiDuplicateConfig) -> Unit, onJoin: (name: String) -> Unit,
 ) {
-  var tab by remember { mutableStateOf(if (online.preferred) DuplicateTab.ONLINE else DuplicateTab.LOCAL) }
-  val choose = { t: DuplicateTab -> tab = t; online.onChosen(t == DuplicateTab.ONLINE) }
   var wifi by remember { mutableStateOf(false) }
-  CompositionLocalProvider(LocalOnlineLabel provides online.label()) {
-    when {
-      tab == DuplicateTab.ONLINE -> OnlineStep(online, onBack, choose)
-      wifi -> WifiStep(onBack, onHost, onJoin, choose) { wifi = false }
-      else -> SoloStep(saved, onBack, recordFor, onStart, choose) { wifi = true }
-    }
-  }
+  if (wifi) WifiStep(top, onHost, onJoin) { wifi = false } else SoloStep(top, saved, recordFor, onStart) { wifi = true }
 }
 
 @Composable
 private fun SoloStep(
-  saved: SavedShortcuts, onBack: () -> Unit, recordFor: (DuplicateConfig) -> Int, onStart: (DuplicateConfig) -> Unit,
-  onTab: (DuplicateTab) -> Unit, onWifi: () -> Unit,
+  top: @Composable () -> Unit, saved: SavedShortcuts, recordFor: (DuplicateConfig) -> Int, onStart: (DuplicateConfig) -> Unit, onWifi: () -> Unit,
 ) {
   Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Header("Duplicada", onBack)
-    DuplicateTabs(DuplicateTab.LOCAL, onTab)
+    top()
     SoloForm(saved, recordFor, onStart, onWifi)
   }
 }
 
 @Composable
-private fun WifiStep(onBack: () -> Unit, onHost: (WifiDuplicateConfig) -> Unit, onJoin: (name: String) -> Unit, onTab: (DuplicateTab) -> Unit, onSolo: () -> Unit) {
+private fun WifiStep(top: @Composable () -> Unit, onHost: (WifiDuplicateConfig) -> Unit, onJoin: (name: String) -> Unit, onSolo: () -> Unit) {
   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Header("Duplicada", onBack)
-    DuplicateTabs(DuplicateTab.LOCAL, onTab)
+    top()
     WifiDuplicateForm(onHost, onJoin)
     SwitchPrompt("¿O eres tú solo?", onSolo)
-  }
-}
-
-private val LocalOnlineLabel = compositionLocalOf { "En línea" }
-
-private enum class DuplicateTab(val label: String) { LOCAL("Local"), ONLINE("En línea") }
-
-@Composable
-private fun DuplicateTabs(selected: DuplicateTab, select: (DuplicateTab) -> Unit) {
-  val onlineLabel = LocalOnlineLabel.current
-  PrimaryTabRow(selectedTabIndex = selected.ordinal) {
-    DuplicateTab.entries.forEach { tab ->
-      Tab(selected = tab == selected, onClick = { select(tab) }, text = { Text(if (tab == DuplicateTab.ONLINE) onlineLabel else tab.label, maxLines = 1) })
-    }
-  }
-}
-
-@Composable
-private fun OnlineStep(online: OnlineTab, onBack: () -> Unit, onTab: (DuplicateTab) -> Unit) {
-  Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Header("Duplicada", onBack)
-    DuplicateTabs(DuplicateTab.ONLINE, onTab)
-    online.content()
   }
 }
 
@@ -120,7 +79,7 @@ private fun ColumnScope.SoloForm(saved: SavedShortcuts, recordFor: (DuplicateCon
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     RulesButton { rules = true }
     RoundsSection(fixed, rounds, { fixed = it }, { rounds = it })
-    ChallengeModeSelector(listOf("Single" to SINGLE_HINT, "Al Final" to AT_END_HINT), check.ordinal) { check = PlayCheck.entries[it] }
+    PlayCheckSelector(check) { check = it }
     SectionTitle("Tiempo", info = "Si no juegas a tiempo, 0 puntos ese turno.")
     TimeField(turn, { turn = it }, "Tiempo por turno")
     config?.let { RecordLine(recordFor(it)) }
@@ -129,6 +88,11 @@ private fun ColumnScope.SoloForm(saved: SavedShortcuts, recordFor: (DuplicateCon
   StartButton(enabled = config != null) { config?.let(onStart) }
   SavedButtons(saved)
   if (rules) DuplicateRulesDialog { rules = false }
+}
+
+@Composable
+fun PlayCheckSelector(check: PlayCheck, onChange: (PlayCheck) -> Unit) {
+  ChallengeModeSelector(listOf("Single" to SINGLE_HINT, "Al Final" to AT_END_HINT), check.ordinal) { onChange(PlayCheck.entries[it]) }
 }
 
 @Composable
@@ -143,7 +107,7 @@ private fun RecordLine(best: Int) {
   RecordCard(efficiencyText(best).takeIf { best > 0 })
 }
 
-internal fun efficiencyText(tenths: Int): String = String.format(Locale("es"), "%.1f %%", tenths / 10.0)
+fun efficiencyText(tenths: Int): String = String.format(Locale("es"), "%.1f %%", tenths / 10.0)
 
 private val ROUNDS = 1..40
 

@@ -24,6 +24,13 @@ class ReviewPlayersTest {
     assertEquals(Face.Person("ES", "b-2"), g.opponentFace())
   }
 
+  @Test fun recordGameWithoutIdsKeepsNamesAndCountries() {
+    val g = game(host = "Ana", watched = true).copy(me = RecordSeat("Ana", "CU"), rival = RecordSeat("Beto", "ES"))
+    assertEquals("Ana", g.bottomName)
+    assertEquals(Face.Person("CU", ""), g.myFace())
+    assertEquals(Face.Person("ES", ""), g.opponentFace())
+  }
+
   @Test fun onlineGameKeepsTuAndShowsTheRival() {
     val g = game(host = "Ana", online = true)
     assertEquals("Tú", g.bottomName)

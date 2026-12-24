@@ -13,17 +13,19 @@ import app.lexico.model.Position
 
 private const val BINGO_TILES = 7
 
-internal class DuplicateReader(private val match: Match) {
-  fun read(): DuplicateState {
+internal open class DuplicateReader(protected val match: Match) {
+  open fun read(): DuplicateState {
     val game = match.game()
     val turns = turns(game)
     val board = parseBoard(game.board(), latestSquares(turns))
     return DuplicateState(
-      board = board, phase = phase(), rounds = turns.map { round(board, it) },
+      board = board, phase = phase(), rounds = turns.mapIndexed { i, t -> round(roundBoard(i) ?: board, t) },
       bag = rackTiles(game.unseen()), paused = match.paused(), lastError = match.lastError().ifEmpty { null },
       recordPath = game.result()?.recordPath, revealAtEnd = game.revealAtEnd(),
     )
   }
+
+  protected open fun roundBoard(index: Int): Board? = null
 
   fun phase(): DuplicatePhase = when (match.phase()) {
     Duplicate.PhaseInvalidRack -> DuplicatePhase.InvalidRack(rackTiles(match.invalidRack()))

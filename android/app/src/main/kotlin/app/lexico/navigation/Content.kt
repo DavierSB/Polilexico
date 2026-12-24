@@ -1,11 +1,14 @@
 package app.lexico.navigation
 
+import app.lexico.ui.common.LocalHomeButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.lexico.game.Lexico
 import app.lexico.game.race.RaceGame
 import app.lexico.game.storage.Mode
 import app.lexico.home.HomeScreen
+import app.lexico.ui.common.HomeTab
 import app.lexico.games.folderOf
 import app.lexico.home.MenuCounts
 import app.lexico.ui.common.SavedShortcuts
@@ -23,10 +26,9 @@ import app.lexico.modes.sprint.toSetup
 import app.lexico.ui.anagram.NewAnagramScreen
 import app.lexico.ui.analysis.AnagrammerScreen
 import app.lexico.ui.analysis.AnalyzerScreen
-import app.lexico.ui.classic.NewClassicScreen
 import app.lexico.ui.classic.NewEndgameScreen
-import app.lexico.ui.duplicate.NewDuplicateScreen
 import app.lexico.ui.recall.NewRecallScreen
+import app.lexico.ui.polidup.NewPoliDuplicateScreen
 import app.lexico.ui.sprint.NewSprintScreen
 
 @Composable
@@ -55,6 +57,8 @@ private fun GameScreens(screen: Screen, lexico: Lexico, nav: Navigator, themes: 
     is Screen.Recall -> RecallRoute(screen, lexico, nav, themes)
     is Screen.Sprint -> SprintRoute(screen, lexico, nav, themes)
     is Screen.Anagram -> AnagramRoute(screen, lexico, nav, themes)
+    is Screen.PoliDuplicate -> PoliDuplicateRoute(screen, lexico, nav, themes)
+    is Screen.TourGame -> TourGameRoute(screen, lexico, nav, themes)
     is Screen.Continue -> ContinueRoute(screen, lexico, nav, themes)
     Screen.OnlinePlay -> OnlinePlayRoute(lexico, nav, themes)
     else -> Unit
@@ -67,18 +71,17 @@ private fun OtherScreens(
 ) {
   val style = settings.theme.board(settings.boardLook)
   when (screen) {
-    Screen.Home, Screen.Minigames, Screen.Study, Screen.Lists ->
-      HomeScreen(screen, style, rememberCounts(screen, lexico), lexico.demoGames::nextPlacements, hasUpdate, onMenu, nav::back, nav::go)
-    Screen.NewClassic -> NewClassicScreen(
-      rememberOnlineTab(Mode.CLASSIC, lexico, settings, nav), rememberSaved(Mode.CLASSIC, lexico, nav), nav::back, onStart = { nav.replace(Screen.Classic(it)) }, onHost = { config, name -> nav.replace(Screen.WifiHost(config, name)) },
-    ) { nav.replace(Screen.WifiJoin(it)) }
+    Screen.Minigames -> MinigamesRoute(nav)
+    Screen.People -> PeopleRoute(lexico, nav)
+    Screen.Tournaments -> TournamentsRoute(nav)
+    is Screen.Tournament -> TournamentRoute(screen, lexico, nav)
+    Screen.Games -> GamesRoute(lexico, nav)
+    Screen.Home, Screen.Study, Screen.Lists ->
+      HomeScreen(screen, style, rememberCounts(screen, lexico), lexico.demoGames::nextPlacements, hasUpdate, onMenu, nav::back, nav::go) { openTab(nav, it) }
+    is Screen.Play -> PlayRoute(screen.mode, lexico, settings, nav)
     Screen.NewEndgame -> NewEndgameScreen(
       rememberSaved(Mode.ENDGAME, lexico, nav), nav::back, onStart = { nav.replace(Screen.Endgame(it)) }, onHost = { config, name -> nav.replace(Screen.EndgameWifiHost(config, name)) },
     ) { nav.replace(Screen.EndgameWifiJoin(it)) }
-    Screen.NewDuplicate -> NewDuplicateScreen(
-      rememberOnlineTab(Mode.DUPLICATE, lexico, settings, nav), rememberSaved(Mode.DUPLICATE, lexico, nav), nav::back, { lexico.duplicateRecords.best(it.toSetup()) }, onStart = { nav.replace(Screen.Duplicate(it)) },
-      onHost = { nav.replace(Screen.DuplicateWifiHost(it)) },
-    ) { nav.replace(Screen.DuplicateWifiJoin(it)) }
     Screen.NewRecall -> NewRecallScreen(
       nav::back, { lexico.recallRecords.best(it.toSetup()) }, onStart = { nav.replace(Screen.Recall(it)) },
       onHost = { nav.replace(Screen.RaceHost(it.toRace(), it.name)) },
@@ -91,6 +94,9 @@ private fun OtherScreens(
       nav::back, { lexico.sprintRecords.best(it.toSetup()) }, onStart = { nav.replace(Screen.Sprint(it)) },
       onHost = { nav.replace(Screen.RaceHost(it.toRace(), it.name)) },
     ) { nav.replace(Screen.RaceJoin(RaceGame.SPRINT, it)) }
+    Screen.NewPoliDuplicate -> NewPoliDuplicateScreen(
+      nav::back, { lexico.poliDuplicateRecords.best(it.toSetup()) }, onStart = { nav.replace(Screen.PoliDuplicate(it)) },
+    )
     is Screen.Analyzer -> AnalyzerScreen(style, remember(lexico) { engineAnalyst(lexico) }, nav::back, screen.editor) { nav.go(Screen.PositionReview(it)) }
     is Screen.PositionReview -> PositionReviewRoute(screen, lexico, nav, themes)
     Screen.Anagrammer -> AnagrammerScreen(style, remember(lexico) { engineAnagrams(lexico) }, nav::back)
@@ -102,12 +108,14 @@ private fun OtherScreens(
     is Screen.WordListDetail -> WordListDetailRoute(screen, lexico, nav)
     is Screen.ListStudy -> ListStudyRoute(screen, lexico, nav)
     is Screen.ListTest -> ListTestRoute(screen, lexico, nav, themes)
-    Screen.WordSearch -> WordSearchRoute(lexico, nav)
+    Screen.WordSearch -> WithBottomTabs(HomeTab.DICTIONARY, nav) { CompositionLocalProvider(LocalHomeButton provides null) { WordSearchRoute(lexico, nav) } }
     is Screen.InProgress -> InProgressRoute(screen, lexico, nav)
     is Screen.FinishedFolder -> FinishedFolderRoute(screen, lexico, nav)
     is Screen.Review -> ReviewRoute(screen, lexico, nav, themes)
+    is Screen.RecordReview -> RecordReviewRoute(screen, lexico, nav, themes)
     Screen.Stats -> StatsRoute(lexico, settings, nav)
     Screen.OnlineAccount -> OnlineAccountRoute(nav)
+    Screen.OnlineLogIn -> OnlineAccountRoute(nav, existing = true)
     is Screen.OnlineNewClassic -> NewOnlineClassicRoute(screen, lexico, nav)
     Screen.OnlineNewDuplicate -> NewOnlineDuplicateRoute(lexico, nav)
     Screen.OnlineProfile -> OnlineProfileRoute(nav)
@@ -120,7 +128,7 @@ private fun rememberCounts(menu: Screen, lexico: Lexico): MenuCounts =
   remember(menu) { MenuCounts(if (menu == Screen.Lists) unfinishedStudies(lexico) else 0) }
 
 @Composable
-private fun rememberSaved(mode: Mode, lexico: Lexico, nav: Navigator): SavedShortcuts {
+internal fun rememberSaved(mode: Mode, lexico: Lexico, nav: Navigator): SavedShortcuts {
   val count = remember(mode) { lexico.savedGames.list().count { it.mode == mode } }
   return SavedShortcuts(count, { nav.go(Screen.InProgress(mode)) }) { nav.go(Screen.FinishedFolder(folderOf(mode))) }
 }

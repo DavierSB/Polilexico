@@ -36,6 +36,15 @@ fun AdjournAskDialog(rival: String, onAccept: () -> Unit, onDecline: () -> Unit)
 }
 
 @Composable
+fun ResumeAskDialog(rival: String, country: String, onAccept: () -> Unit, onDecline: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = {}, icon = { PersonAvatar(rival, country, size = 56.dp) }, title = { Text("$rival ${flagOf(country)} quiere retomar la partida") },
+    confirmButton = { Button(onClick = onAccept) { Text("Aceptar") } },
+    dismissButton = { TextButton(onClick = onDecline) { Text("Rechazar") } },
+  )
+}
+
+@Composable
 fun RivalAwayDialog(rival: String, onAdjourn: () -> Unit, onWait: () -> Unit) {
   AlertDialog(
     onDismissRequest = onWait, title = { Text("$rival lleva 3 minutos fuera") },

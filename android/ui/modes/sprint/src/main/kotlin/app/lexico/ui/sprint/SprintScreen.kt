@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import app.lexico.ui.board.PlacingRack
 import app.lexico.ui.board.RackRenewal
 import app.lexico.ui.board.TilePlacer
 import app.lexico.ui.board.rememberTilePlacer
-import app.lexico.ui.common.BarTitle
 import app.lexico.ui.common.ExitButton
 import app.lexico.ui.common.Lives
 import app.lexico.ui.common.NOT_IN_A_LINE
@@ -42,6 +40,8 @@ import app.lexico.ui.common.RaceTrack
 import app.lexico.ui.common.RaceWaiting
 import app.lexico.ui.common.RulesBarButton
 import app.lexico.ui.common.ThemeButton
+import app.lexico.ui.common.LocalOnlineChip
+import androidx.compose.ui.platform.LocalConfiguration
 import app.lexico.ui.common.TurnClock
 import app.lexico.ui.common.rememberNotice
 import app.lexico.ui.common.rememberRaceLeft
@@ -80,7 +80,9 @@ private fun TopBar(view: SprintView, actions: SprintActions, onTheme: (() -> Uni
   var rules by remember { mutableStateOf(false) }
   Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     ExitButton(actions::exit)
-    BarTitle("Scrabble Sprint", Modifier.weight(1f).padding(start = 6.dp))
+    Spacer(Modifier.weight(1f))
+    LocalOnlineChip.current?.invoke(LocalConfiguration.current.screenWidthDp < SPRINT_FULL_CHIP)
+    Spacer(Modifier.weight(1f))
     if (view.race == null && view.phase !is Phase.Finished) PauseButton(actions::pause)
     RulesBarButton { rules = true }
     if (onTheme != null) ThemeButton(onTheme)
@@ -138,3 +140,5 @@ private val Phase.result: HandResult?
     is Phase.Finished -> result
     else -> null
   }
+
+private const val SPRINT_FULL_CHIP = 350

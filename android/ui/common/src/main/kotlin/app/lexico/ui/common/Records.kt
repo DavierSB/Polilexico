@@ -1,6 +1,7 @@
 package app.lexico.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,13 +18,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class RecordItem(val name: String, val country: String, val value: Int)
+data class RecordItem(val name: String, val country: String, val value: Int, val word: String = "", val open: (() -> Unit)? = null)
 
-private val RECORD_TITLES = listOf("Más partidas", "Más victorias", "Scrabble más grande", "Mayor puntuación")
+private val RECORD_TITLES = listOf("Más partidas", "Más victorias", "Scrabble más grande", "Mejor jugada sin scrabble", "Mayor puntuación")
 
 @Composable
 fun RecordsDialog(records: List<RecordItem?>?, error: String?, close: () -> Unit) {
@@ -45,8 +47,10 @@ private fun RecordsBody(records: List<RecordItem?>?, error: String?) {
 
 @Composable
 private fun RecordCard(title: String, item: RecordItem?) {
+  val open = item?.open
   Row(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).padding(12.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+      .then(if (open != null) Modifier.clickable(onClick = open) else Modifier).padding(12.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
   ) {
     if (item != null) PersonAvatar(item.name, item.country, size = 44.dp) else Text("🏆", fontSize = 28.sp)
@@ -54,6 +58,15 @@ private fun RecordCard(title: String, item: RecordItem?) {
       Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       if (item != null) NameFlag(item.name, item.country) else Text("Sin datos", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    RecordValue(item)
+  }
+}
+
+@Composable
+private fun RecordValue(item: RecordItem?) {
+  val word = item?.word.orEmpty()
+  Column(horizontalAlignment = Alignment.End) {
     Text(item?.value?.toString() ?: "–", fontSize = 24.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+    if (word.isNotEmpty()) Text(word, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }

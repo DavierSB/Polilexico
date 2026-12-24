@@ -26,7 +26,7 @@ internal fun RaeDialog(word: String, onClose: () -> Unit) {
   Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
       Column {
-        Header("RAE · " + WordKeys.upper(word), onClose)
+        Header("RAE · " + WordKeys.upper(word), onClose, chip = false)
         AndroidView({ raeView(it, word) }, Modifier.fillMaxWidth().weight(1f), onRelease = WebView::destroy)
       }
     }

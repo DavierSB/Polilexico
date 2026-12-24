@@ -42,14 +42,21 @@ class Online private constructor(context: Context) {
   suspend fun loadAccount(): AccountForm? = account.token()?.let { api.account(it).getOrNull() }
 
   suspend fun editAccount(form: AccountForm): String? {
-    val token = account.token() ?: return "La sesión caducó: vuelve a entrar."
+    val token = account.token() ?: return SESSION_EXPIRED
     return api.updateAccount(token, form).fold({ saved -> account.renamed(saved.name, saved.country); client?.shutDown(); null }) { it.message }
   }
 
   suspend fun setPhoto(base64: String): String? {
-    val token = account.token() ?: return "La sesión caducó: vuelve a entrar."
+    val token = account.token() ?: return SESSION_EXPIRED
     val failed = api.savePhoto(token, base64).exceptionOrNull()?.message
     account.session.value?.let { photos.forget(it.name, it.country); photos.request(it.name, it.country) }
+    return failed
+  }
+
+  suspend fun deleteAccount(password: String): String? {
+    val session = account.session.value ?: return SESSION_EXPIRED
+    val failed = api.deleteAccount(AccountForm(session.name, session.country, password, "")).exceptionOrNull()?.message
+    if (failed == null) logOut()
     return failed
   }
 

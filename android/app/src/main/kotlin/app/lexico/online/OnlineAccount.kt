@@ -8,6 +8,8 @@ import kotlinx.coroutines.sync.withLock
 
 private const val REFRESH_MARGIN_MS = 5 * 60_000L
 
+const val SESSION_EXPIRED = "La sesión caducó: vuelve a entrar."
+
 class OnlineAccount(private val store: OnlineStore, private val api: OnlineApi) {
   private val _session = MutableStateFlow(store.session())
   val session: StateFlow<OnlineSession?> = _session.asStateFlow()

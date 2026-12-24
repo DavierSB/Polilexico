@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 
 private const val SOURCE_URL = "https://github.com/DavierSB/polilexico"
 
-private const val SITE_URL = "https://polilexico.github.io"
+private const val SITE_URL = "https://polilexico.com"
 
 @Composable
 fun AboutDialog(version: String, close: () -> Unit) {
@@ -62,7 +62,7 @@ private val HEART_RED = Color(0xFFE53935)
 private fun platforms(): AnnotatedString = buildAnnotatedString {
   append("Contamos con una plataforma web (")
   withLink(LinkAnnotation.Url(SITE_URL, TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)))) {
-    append("polilexico.github.io")
+    append("polilexico.com")
   }
   append(
     ") y una aplicación móvil para Android, que permiten jugar con o sin conexión a internet cualquiera de las modalidades, " +

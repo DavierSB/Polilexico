@@ -98,7 +98,7 @@ internal class OnlineLink(
   }
 
   private fun refuse() {
-    events.trySend(OnlineEvent.Refused("La sesión caducó: vuelve a entrar."))
+    events.trySend(OnlineEvent.Refused(SESSION_EXPIRED))
   }
 
   private fun connectOnce(token: String): CompletableDeferred<Unit> {

@@ -1,5 +1,6 @@
 package app.lexico.home
 
+import app.lexico.game.storage.Mode
 import app.lexico.navigation.Screen
 
 data class MenuCounts(val studies: Int)
@@ -23,9 +24,8 @@ internal fun menuButtons(menu: Screen, counts: MenuCounts): List<MenuEntry> = wh
 }
 
 private val HOME = listOf(
-  MenuEntry("Clásica") { Screen.NewClassic },
-  MenuEntry("Duplicada") { Screen.NewDuplicate },
-  MenuEntry("Minijuegos") { Screen.Minigames },
+  MenuEntry("Clásica") { Screen.Play(Mode.CLASSIC) },
+  MenuEntry("Duplicada") { Screen.Play(Mode.DUPLICATE) },
   MenuEntry("Estudiar") { Screen.Study },
 )
 
@@ -34,11 +34,11 @@ private val MINIGAMES = listOf(
   MenuEntry("Finales") { Screen.NewEndgame },
   MenuEntry("¿Cuántas recuerdas?") { Screen.NewRecall },
   MenuEntry("Anagrama") { Screen.NewAnagram },
+  MenuEntry("PoliDupli") { Screen.NewPoliDuplicate },
 )
 
 private val STUDY = listOf(
   MenuEntry("Listas") { Screen.Lists },
-  MenuEntry("Diccionario") { Screen.WordSearch },
   MenuEntry("Anagramador") { Screen.Anagrammer },
   MenuEntry("Analizador") { Screen.Analyzer() },
 )

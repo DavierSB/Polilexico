@@ -10,10 +10,10 @@ import app.lexico.ui.duplicate.Phase
 import app.lexico.ui.duplicate.Round
 import app.lexico.ui.duplicate.RoundPlay
 
-fun duplicateView(state: DuplicateState, notice: String?): DuplicateView = DuplicateView(
+fun duplicateView(state: DuplicateState, notice: String?, reviewable: Boolean = true): DuplicateView = DuplicateView(
   board = state.board, phase = phase(state.phase), rounds = shownRounds(state), bag = state.bag,
   notice = notice ?: state.lastError, paused = state.paused && state.phase !is DuplicatePhase.Finished,
-  revealAtEnd = state.revealAtEnd, invalidPlays = state.rounds.filter { it.assumed.invalid }.map(::invalidPlay),
+  revealAtEnd = state.revealAtEnd, invalidPlays = state.rounds.filter { it.assumed.invalid }.map(::invalidPlay), reviewable = reviewable,
 )
 
 fun efficiencyTenths(state: DuplicateState): Int {

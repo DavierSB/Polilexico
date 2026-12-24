@@ -26,6 +26,7 @@ import app.lexico.games.turnView
 import app.lexico.games.StatsGames
 import app.lexico.games.statsPage
 import app.lexico.games.NO_PROFILE
+import app.lexico.online.OnlineApi
 import app.lexico.online.OnlineStatsRow
 import app.lexico.menu.Settings
 import app.lexico.menu.ThemeState
@@ -122,6 +123,17 @@ internal fun ReviewRoute(screen: Screen.Review, lexico: Lexico, nav: Navigator, 
     if (exporting) GameExport(screen.path, lexico.finishedGames, themes.board) { exporting = false }
   }
 }
+
+@Composable
+internal fun RecordReviewRoute(screen: Screen.RecordReview, lexico: Lexico, nav: Navigator, themes: ThemeState) {
+  val api = rememberOnline().api
+  WhenReady(rememberCreated(screen) { recordPath(screen.game, api, lexico) }, "Abriendo la partida…") { path ->
+    ReviewRoute(remember(path) { Screen.Review(path) }, lexico, nav, themes)
+  }
+}
+
+private suspend fun recordPath(id: Long, api: OnlineApi, lexico: Lexico): String =
+  api.recordGame(id).getOrThrow().let { lexico.finishedGames.keepRecordGame(id, it.log, it.gcg) }
 
 @Composable
 private fun rememberRankings(review: GameReview, rank: suspend (Int) -> ReviewTurn): TurnRankings = remember(review) {

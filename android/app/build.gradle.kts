@@ -10,6 +10,7 @@ val appVersionCode = 33
 val appVersionName = "1.0"
 
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
+val playCode = 9
 
 val debugCopy = providers.gradleProperty("debugCopy").getOrElse("a")
 
@@ -23,6 +24,7 @@ android {
     versionCode = appVersionCode
     versionName = appVersionName
     manifestPlaceholders["appLabel"] = "@string/app_name"
+    buildConfigField("boolean", "SELF_UPDATE", "true")
   }
   signingConfigs {
     releaseKey()?.let { key ->
@@ -43,6 +45,11 @@ android {
       isMinifyEnabled = false
       signingConfig = signingConfigs.findByName("release")
     }
+    create("play") {
+      initWith(getByName("release"))
+      matchingFallbacks += "release"
+      buildConfigField("boolean", "SELF_UPDATE", "false")
+    }
   }
   splits {
     abi {
@@ -58,6 +65,7 @@ android {
   }
   buildFeatures {
     compose = true
+    buildConfig = true
   }
   androidResources {
     noCompress += "xz"
@@ -78,7 +86,8 @@ androidComponents {
   onVariants { variant ->
     variant.outputs.forEach { output ->
       val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
-      output.versionCode.set(appVersionCode * 10 + (abiCodes[abi] ?: 0))
+      val extra = if (variant.buildType == "play") playCode else abiCodes[abi] ?: 0
+      output.versionCode.set(appVersionCode * 10 + extra)
     }
   }
 }
@@ -96,6 +105,7 @@ dependencies {
   implementation(project(":ui:modes:sprint"))
   implementation(project(":ui:modes:anagram"))
   implementation(project(":ui:modes:lists"))
+  implementation(project(":ui:modes:polidup"))
   implementation(project(":sounds"))
 
   implementation(platform(libs.androidx.compose.bom))

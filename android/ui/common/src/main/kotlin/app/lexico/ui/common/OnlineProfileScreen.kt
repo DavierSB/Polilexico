@@ -35,7 +35,7 @@ data class ProfileData(val name: String, val country: String, val email: String)
 
 class ProfileActions(
   val back: () -> Unit, val save: (ProfileData, password: String) -> Unit, val changePhoto: () -> Unit, val removePhoto: () -> Unit,
-  val stats: () -> Unit, val logOut: () -> Unit,
+  val stats: () -> Unit, val logOut: () -> Unit, val delete: (password: String, done: (error: String?) -> Unit) -> Unit,
 )
 
 @Composable
@@ -65,6 +65,7 @@ private fun ProfileView(data: ProfileData, actions: ProfileActions, onEdit: () -
     Button(onClick = onEdit, Modifier.weight(1f)) { ButtonText("Editar") }
   }
   TextButton(onClick = { leaving = true }, Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
+  DeleteAccountButton(actions.delete)
   if (leaving) LogOutDialog({ leaving = false; actions.logOut() }) { leaving = false }
 }
 

@@ -29,6 +29,8 @@ kotlin {
 dependencies {
   implementation(project(":sounds"))
   implementation(project(":ui:common"))
+  implementation(project(":ui:board"))
+  implementation(project(":ui:modes:classic"))
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.foundation)

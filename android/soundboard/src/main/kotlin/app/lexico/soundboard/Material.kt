@@ -16,7 +16,7 @@ val CHOSEN: Map<Slot, Variant> = mapOf(
   Slot.CORRECT to Variant("material_state_change_confirm_up"),
   Slot.MISS to Variant("material_state_change_confirm_up", pitch = 0.8f),
   Slot.WRONG to Variant("material_alert_error_01"),
-  Slot.OPPONENT to Variant("material_ui_tap_variant_01"),
+  Slot.OPPONENT to Variant("material_notification_simple_01"),
   Slot.CELEBRATION to Variant("material_hero_decorative_celebration_01"),
   Slot.GAME_OVER to Variant("material_hero_simple_celebration_01"),
   Slot.CLICK to Variant("material_ui_tap_variant_01"),

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.work.WorkManager
+import app.lexico.BuildConfig
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,7 +26,7 @@ class Updates(private val ctx: Context, private val current: String) {
     private set
 
   suspend fun check() {
-    if (!due()) return
+    if (!BuildConfig.SELF_UPDATE || !due()) return
     refresh()
     offer = available
   }
@@ -35,6 +36,7 @@ class Updates(private val ctx: Context, private val current: String) {
   }
 
   suspend fun refresh() {
+    if (!BuildConfig.SELF_UPDATE) return
     val latest = withContext(Dispatchers.IO) { fetchLatest() } ?: return
     save(latest)
     available = latest.takeIf { isNewer(it.version, current) }
@@ -68,6 +70,7 @@ class Updates(private val ctx: Context, private val current: String) {
   private fun due(): Boolean = System.currentTimeMillis() - prefs.getLong(CHECKED_KEY, 0L) >= HOUR_MS
 
   private fun stored(): Release? {
+    if (!BuildConfig.SELF_UPDATE) return null
     val version = prefs.getString(VERSION_KEY, null) ?: return null
     val url = prefs.getString(URL_KEY, null) ?: return null
     return Release(version, url).takeIf { isNewer(version, current) }

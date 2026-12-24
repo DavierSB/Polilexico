@@ -33,6 +33,7 @@ import app.lexico.ui.common.RaceTrack
 import app.lexico.ui.common.RaceWaiting
 import app.lexico.ui.common.RulesBarButton
 import app.lexico.ui.common.ThemeButton
+import app.lexico.ui.common.LocalOnlineChip
 import app.lexico.ui.common.TurnClock
 import app.lexico.ui.common.rememberRaceLeft
 
@@ -59,6 +60,7 @@ private fun TopBar(session: AnagramSession, onExit: () -> Unit, pausable: Boolea
     if (pausable && session.stage is Stage.Solving) PauseButton(session::pause)
     RulesBarButton { rules = true }
     if (onTheme != null) ThemeButton(onTheme)
+    LocalOnlineChip.current?.invoke(true)
   }
   if (rules) AnagramRulesDialog { rules = false }
 }

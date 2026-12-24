@@ -57,6 +57,7 @@ data class SeekItem(
 data class AdjournedItem(
   val id: String, val opponent: String, val country: String, val online: Boolean, val busy: Boolean = false, val result: String = "",
   val duplicate: Boolean = false, val untimed: Boolean = false, val turn: CorrView = CorrView(),
+  val tourId: String = "", val tourName: String = "", val leg: Int = 0,
 ) {
   val pending: Boolean get() = result.isEmpty()
   val available: Boolean get() = pending && (online || untimed) && !busy
@@ -72,6 +73,7 @@ data class PersonItem(val name: String, val country: String, val busy: Boolean, 
 data class OnlinePanelState(
   val status: String?, val inRoom: Boolean, val seeks: List<SeekItem>, val classic: Boolean,
   val games: List<GameItem> = emptyList(), val adjourned: List<AdjournedItem> = emptyList(), val people: List<PersonItem> = emptyList(),
+  val live: List<LiveItem> = emptyList(),
 )
 
 class OnlinePanelActions(
@@ -79,10 +81,7 @@ class OnlinePanelActions(
   val cancel: (String) -> Unit = {}, val start: (String) -> Unit = {}, val watch: (String) -> Unit = {},
   val resumeAdjourned: (String) -> Unit = {}, val seenAdjourned: (String) -> Unit = {},
   val challenge: (PersonItem) -> Unit = {}, val write: (PersonItem) -> Unit = {}, val finished: () -> Unit = {},
-)
-
-class OnlineTab(
-  val preferred: Boolean, val label: @Composable () -> String = { "En línea" }, val onChosen: (Boolean) -> Unit = {}, val content: @Composable () -> Unit,
+  val openLive: (String) -> Unit = {},
 )
 
 fun onlineLabel(count: Int?): String = count?.let { "En línea ($it)" } ?: "En línea"
@@ -104,7 +103,7 @@ private fun PanelStatus(state: OnlinePanelState, actions: OnlinePanelActions) {
 }
 
 @Composable
-private fun PanelNotices(state: OnlinePanelState, actions: OnlinePanelActions) {
+internal fun PanelNotices(state: OnlinePanelState, actions: OnlinePanelActions) {
   val verdict = state.adjourned.firstOrNull { !it.pending }
   when {
     verdict != null -> VerdictNotice(verdict) { actions.seenAdjourned(verdict.id) }
@@ -134,12 +133,14 @@ private fun ModeOffers(state: OnlinePanelState, actions: OnlinePanelActions) {
   val (sent, seeks) = state.seeks.filter { it.duplicate == duplicate }.partition(::isSentChallenge)
   val adjourned = state.adjourned.filter { it.duplicate == duplicate && it.available && !it.correspondence }
   val corr = if (duplicate) emptyList() else state.adjourned.filter { it.correspondence && it.pending }
-  CorrespondenceList(corr, actions.resumeAdjourned)
-  SentChallenges(sent, actions, first = corr.isEmpty())
-  if (seeks.isNotEmpty()) PanelSection("Ofertas de partidas", first = sent.isEmpty() && corr.isEmpty())
+  val live = if (duplicate) emptyList() else state.live
+  val ongoing = corr.isEmpty() && live.isEmpty()
+  CorrespondenceList(corr, live, actions.resumeAdjourned, actions.openLive)
+  SentChallenges(sent, actions, first = ongoing)
+  if (seeks.isNotEmpty()) PanelSection("Ofertas de partidas", first = sent.isEmpty() && ongoing)
   SeekList(seeks, actions)
   AdjournedList(adjourned, actions)
-  if (sent.isNotEmpty() || seeks.isNotEmpty() || corr.isNotEmpty() || adjourned.any { it.pending } || state.games.isNotEmpty()) return
+  if (sent.isNotEmpty() || seeks.isNotEmpty() || !ongoing || adjourned.any { it.pending } || state.games.isNotEmpty()) return
   if (duplicate) NoDuplicates(state.people.count { !it.busy }) else NoClassics()
 }
 

@@ -1,9 +1,10 @@
 package app.lexico.online
 
+import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val ONLINE_PROTOCOL = 7
+internal const val ONLINE_PROTOCOL = 8
 
 data class RoomInfo(
   val id: String, val duplicate: Boolean, val me: String, val host: String, val players: List<String>, val first: Boolean,
@@ -27,6 +28,7 @@ data class Person(val name: String, val country: String, val busy: Boolean)
 data class AdjournedGame(
   val id: String, val opponent: String, val country: String, val online: Boolean, val busy: Boolean = false, val result: String = "",
   val duplicate: Boolean = false, val untimed: Boolean = false, val turn: CorrTurn = CorrTurn(),
+  val tourId: String = "", val tourName: String = "", val leg: Int = 0,
 )
 
 data class CorrTurn(
@@ -36,12 +38,19 @@ data class CorrTurn(
 
 data class CorrMove(
   val code: String, val name: String, val country: String, val kind: String, val word: String, val points: Int, val tiles: Int,
-  val myScore: Int, val rivalScore: Int,
+  val myScore: Int, val rivalScore: Int, val live: Boolean = false, val result: String = "",
 )
+
+data class LiveSeat(
+  val id: String, val opponent: String, val country: String, val myTurn: Boolean, val myMs: Long, val rivalMs: Long,
+  val myScore: Int, val rivalScore: Int, val result: String = "", val at: Long = 0,
+)
+
+data class Ask(val code: String, val name: String, val country: String = "")
 
 data class Lobby(
   val seeks: List<Seek> = emptyList(), val invites: List<Seek> = emptyList(), val people: List<Person> = emptyList(),
-  val games: List<LiveGame> = emptyList(), val adjourned: List<AdjournedGame> = emptyList(),
+  val games: List<LiveGame> = emptyList(), val adjourned: List<AdjournedGame> = emptyList(), val live: List<LiveSeat> = emptyList(),
 )
 
 sealed interface Proposal {
@@ -61,12 +70,15 @@ internal sealed interface OnlineEvent {
   data class Rejected(val reason: String) : OnlineEvent
   data class Chat(val from: String, val text: String) : OnlineEvent
   data class Watchers(val people: List<Person>) : OnlineEvent
-  data class Rival(val online: Boolean, val awayMs: Long) : OnlineEvent
-  data class AdjournAsk(val name: String) : OnlineEvent
+  data class Rival(val online: Boolean, val awayMs: Long, val elsewhere: Boolean = false) : OnlineEvent
+  data class AdjournAsk(val ask: Ask) : OnlineEvent
+  data class ResumeAsk(val ask: Ask) : OnlineEvent
+  data class ResumeDeclined(val ask: Ask) : OnlineEvent
   data class Tell(val name: String, val country: String, val text: String) : OnlineEvent
   data class Closed(val reason: String) : OnlineEvent
   data class DuplicateOffer(val code: String) : OnlineEvent
   data class Moved(val move: CorrMove) : OnlineEvent
+  data class TourNotice(val kind: String, val code: String, val name: String, val text: String) : OnlineEvent
 }
 
 internal fun hello(token: String): String = message("hello").put("version", ONLINE_PROTOCOL).put("token", token).toString()
@@ -89,7 +101,9 @@ internal fun signal(type: String): String = message(type).toString()
 
 internal fun ping(): String = signal("ping")
 
-internal fun adjournReply(accept: Boolean): String = message("adjournReply").put("accept", accept).toString()
+internal fun adjournReply(code: String, accept: Boolean): String = message("adjournReply").put("code", code).put("accept", accept).toString()
+
+internal fun resumeReply(code: String, accept: Boolean): String = message("resumeReply").put("code", code).put("accept", accept).toString()
 
 internal fun event(text: String): OnlineEvent? = runCatching { event(JSONObject(text)) }.getOrNull()
 
@@ -106,7 +120,7 @@ private fun event(o: JSONObject): OnlineEvent? = when (o.getString("t")) {
   "lobby" -> OnlineEvent.LobbyChanged(
     Lobby(
       seeks(o.optJSONArray("seeks")), seeks(o.optJSONArray("invites")), people(o.optJSONArray("people")), games(o.optJSONArray("games")),
-      adjourned(o.optJSONArray("adjourned")),
+      adjourned(o.optJSONArray("adjourned")), liveSeats(o.optJSONArray("liveSeats")),
     ),
   )
   "watchers" -> OnlineEvent.Watchers(people(o.optJSONArray("people")))
@@ -118,10 +132,13 @@ private fun event(o: JSONObject): OnlineEvent? = when (o.getString("t")) {
   "chat" -> OnlineEvent.Chat(o.optString("name"), o.optString("text"))
   "tell" -> OnlineEvent.Tell(o.optString("name"), o.optString("country"), o.optString("text"))
   "duplicateOffer" -> OnlineEvent.DuplicateOffer(o.optString("code"))
-  "rival" -> OnlineEvent.Rival(o.optBoolean("online"), o.optLong("awayMs"))
-  "adjournAsk" -> OnlineEvent.AdjournAsk(o.optString("name"))
+  "rival" -> OnlineEvent.Rival(o.optBoolean("online"), o.optLong("awayMs"), o.optBoolean("elsewhere"))
+  "adjournAsk" -> OnlineEvent.AdjournAsk(ask(o))
+  "resumeAsk" -> OnlineEvent.ResumeAsk(ask(o))
+  "resumeReply" -> OnlineEvent.ResumeDeclined(ask(o))
   "closed" -> OnlineEvent.Closed(o.optString("reason"))
   "corrMove" -> OnlineEvent.Moved(corrMove(o))
+  "tourNotice" -> OnlineEvent.TourNotice(o.optString("kind"), o.optString("code"), o.optString("name"), o.optString("text"))
   else -> null
 }
 
@@ -149,6 +166,7 @@ private fun adjourned(a: JSONArray?): List<AdjournedGame> = objects(a).map {
   AdjournedGame(
     it.getString("id"), it.optString("opponent"), it.optString("country"), it.optBoolean("online"), it.optBoolean("busy"),
     it.optString("result"), it.optBoolean("duplicate"), it.optBoolean("untimed"), corrTurn(it),
+    it.optString("tourId"), it.optString("tourName"), it.optInt("leg"),
   )
 }
 
@@ -161,8 +179,20 @@ private fun corrMove(o: JSONObject): CorrMove {
   val scores = ints(o.optJSONArray("scores"))
   return CorrMove(
     o.optString("code"), o.optString("name"), o.optString("country"), o.optString("kind"), o.optString("word"),
-    o.optInt("points"), o.optInt("tiles"), scores.getOrElse(0) { 0 }, scores.getOrElse(1) { 0 },
+    o.optInt("points"), o.optInt("tiles"), scores.getOrElse(0) { 0 }, scores.getOrElse(1) { 0 }, o.optBoolean("live"), o.optString("reason"),
   )
+}
+
+private fun ask(o: JSONObject): Ask = Ask(o.optString("code"), o.optString("name"), o.optString("country"))
+
+private fun liveSeats(a: JSONArray?): List<LiveSeat> {
+  val now = SystemClock.elapsedRealtime()
+  return objects(a).map {
+    LiveSeat(
+      it.getString("id"), it.optString("opponent"), it.optString("country"), it.optBoolean("myTurn"), it.optLong("myMs"), it.optLong("rivalMs"),
+      it.optInt("myScore"), it.optInt("rivalScore"), it.optString("result"), now,
+    )
+  }
 }
 
 private fun people(a: JSONArray?): List<Person> = objects(a).map { Person(it.optString("name"), it.optString("country"), it.optBoolean("playing")) }

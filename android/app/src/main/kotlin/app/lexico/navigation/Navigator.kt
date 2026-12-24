@@ -8,6 +8,7 @@ class Navigator(private val onMove: () -> Unit = {}) {
   private val stack = mutableStateListOf<Screen>(Screen.Home)
 
   val current: Screen get() = stack.last()
+  val lastPlay: Screen.Play? get() = stack.filterIsInstance<Screen.Play>().lastOrNull()
   val canGoBack: Boolean get() = stack.size > 1
 
   fun go(screen: Screen) {

@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Soundboard() {
   var celebrating by remember { mutableStateOf<Int?>(null) }
+  var trial by remember { mutableStateOf<String?>(null) }
+  trial?.let { return RivalTrial(it) { trial = null } }
   MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
     Surface(Modifier.fillMaxSize()) {
       Column(Modifier.safeDrawingPadding().padding(16.dp)) {
         Text("Sonidos de Material", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Toca uno para escucharlo.", Modifier.padding(bottom = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Sounds { celebrating = it }
+        Sounds({ trial = it }) { celebrating = it }
       }
     }
     celebrating?.let { CelebrationOverlay(it) { celebrating = null } }
@@ -43,23 +45,21 @@ fun Soundboard() {
 }
 
 @Composable
-private fun Sounds(celebrate: (Int) -> Unit) {
+private fun Sounds(tryRival: (String) -> Unit, celebrate: (Int) -> Unit) {
   val ctx = LocalContext.current
   val play: (Slot, Variant) -> Unit = { slot, v ->
     if (slot == Slot.CELEBRATION) rawSound(ctx, v.file)?.let(celebrate) else play(ctx, v)
   }
   LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    PENDING.forEach { (slot, variants) -> pendingSection(slot, variants) { play(slot, it) } }
+    PENDING.forEach { (slot, variants) -> pendingSection(slot, variants) { tryRival(it.file) } }
     chosenSection(play)
   }
 }
 
 private fun LazyListScope.pendingSection(slot: Slot, variants: List<Variant>, play: (Variant) -> Unit) {
-  item { SectionTitle("Por elegir: ${slot.title}", slot.use) }
-  itemsIndexed(variants) { i, v -> SoundCard("Variante ${i + 1}" + variantNote(slot, i), v.label) { play(v) } }
+  item { SectionTitle("Por elegir: ${slot.title}", "Se abre una partida; el rival juega a los 10 s.") }
+  itemsIndexed(variants) { i, v -> SoundCard(if (i == 0) "El actual" else "Opción $i", v.label) { play(v) } }
 }
-
-private fun variantNote(slot: Slot, index: Int): String = if (slot == Slot.MISS && index == 0) " (el acierto, más grave)" else ""
 
 private fun LazyListScope.chosenSection(play: (Slot, Variant) -> Unit) {
   item { SectionTitle("Ya elegidos", "Así sonará Poliléxico.") }

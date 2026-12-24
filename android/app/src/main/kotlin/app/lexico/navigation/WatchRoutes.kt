@@ -83,7 +83,7 @@ private fun WatchingNotice(roomId: String) {
   )
 }
 
-private class WatchExits(val leave: () -> Unit, val nav: Navigator, val finished: FinishedGames)
+internal class WatchExits(val leave: () -> Unit, val nav: Navigator, val finished: FinishedGames)
 
 @Composable
 private fun WatchGame(client: OnlineClient, info: RoomInfo, watchers: List<PersonItem>, themes: ThemeState, exits: WatchExits) {
@@ -93,12 +93,13 @@ private fun WatchGame(client: OnlineClient, info: RoomInfo, watchers: List<Perso
 }
 
 @Composable
-private fun WatchedGame(game: ClassicGame, players: List<String>, watchers: List<PersonItem>, themes: ThemeState, exits: WatchExits) {
+internal fun WatchedGame(game: ClassicGame, players: List<String>, watchers: List<PersonItem>, themes: ThemeState, exits: WatchExits, blind: Boolean = false) {
   val state by game.state.collectAsState()
   var exporting by remember { mutableStateOf<String?>(null) }
   val record = state.result?.recordPath?.takeIf { it.isNotEmpty() }
   val actions = watchActions(exits, record) { exporting = it }
-  ClassicScreen(spectatorView(state, players, watchers), themes.board, actions)
+  val view = spectatorView(state, players, watchers)
+  ClassicScreen(if (blind && state.result == null) withoutRacks(view, state) else view, themes.board, actions)
   exporting?.let { GameExport(it, exits.finished, themes.board) { exporting = null } }
 }
 
@@ -108,6 +109,9 @@ private fun spectatorView(state: ClassicState, players: List<String>, watchers: 
     .copy(local = false, watching = true, watchers = watchers, opponentRack = OpponentRack.Visible(state.opponentRack), unseen = state.unseen.without(state.opponentRack))
   return if (state.result == null && !state.myTurn) fromSecondSeat(view, state) else view
 }
+
+private fun withoutRacks(view: ClassicView, state: ClassicState): ClassicView =
+  view.copy(rack = emptyList(), opponentRack = OpponentRack.Hidden(0), unseen = state.unseen + state.rack)
 
 private fun fromSecondSeat(view: ClassicView, state: ClassicState): ClassicView = view.copy(
   me = view.opponent, opponent = view.me, rack = state.opponentRack, opponentRack = OpponentRack.Visible(state.rack),

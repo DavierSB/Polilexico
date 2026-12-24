@@ -13,6 +13,7 @@ import app.lexico.online.Online
 import app.lexico.online.OnlineClient
 import app.lexico.online.OnlineStatsRow
 import app.lexico.online.Person
+import app.lexico.online.SESSION_EXPIRED
 import app.lexico.ui.common.ChatContact
 import app.lexico.ui.common.ContactGroup
 import app.lexico.ui.common.LocalProfileOpener
@@ -36,7 +37,7 @@ private fun Profile(online: Online, context: ProfileContext, name: String, count
   val person = lobby.people.find { it.name == name && (country.isEmpty() || it.country == country) }
   val where = country.ifEmpty { person?.country.orEmpty() }
   val loaded by produceState<Result<List<OnlineStatsRow>>?>(null, name, where) {
-    value = online.account.token()?.let { online.api.profile(it, name, where) } ?: Result.failure(Exception("La sesión caducó: vuelve a entrar."))
+    value = online.account.token()?.let { online.api.profile(it, name, where) } ?: Result.failure(Exception(SESSION_EXPIRED))
   }
   PlayerProfileDialog(name, where, loaded?.getOrNull()?.let(::statsSections), loaded?.exceptionOrNull()?.message, buttons(context, lobby, person), close)
 }
@@ -50,7 +51,7 @@ private fun buttons(context: ProfileContext, lobby: Lobby, person: Person?): Pro
   return ProfileButtons(
     write = write,
     watch = game?.let { { context.client.watch(it); context.go(Screen.OnlinePlay) } },
-    resume = adjourned?.let { { context.client.resume(it); context.go(Screen.OnlinePlay) } }.takeIf { !person.busy },
+    resume = adjourned?.takeIf { !it.busy }?.let { { context.client.askResume(it) } },
     challenge = { context.go(Screen.OnlineNewClassic(person)) }.takeIf { !person.busy && adjourned == null },
   )
 }

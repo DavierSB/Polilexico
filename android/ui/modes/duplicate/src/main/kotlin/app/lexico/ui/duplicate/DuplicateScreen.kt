@@ -81,9 +81,15 @@ private fun PhaseButtons(view: DuplicateView, c: TilePlacer, actions: DuplicateA
       c, onPlay = { c.placement()?.let(actions::propose) ?: onNotice(NOT_IN_A_LINE) },
     )
     is Phase.Confirming -> ConfirmingButtons(phase, actions::cancel)
-    Phase.Finished -> EndButtons(onAnalyze = actions::analyze, onMenu = actions::exit, onExport = actions::export, words = playedWords(view))
+    Phase.Finished -> FinishedButtons(view, actions)
     else -> Unit
   }
+}
+
+@Composable
+private fun FinishedButtons(view: DuplicateView, actions: DuplicateActions) {
+  if (view.reviewable) EndButtons(onAnalyze = actions::analyze, onMenu = actions::exit, onExport = actions::export, words = playedWords(view))
+  else EndButtons(onAnalyze = null, onMenu = actions::exit, words = playedWords(view))
 }
 
 private fun rackOf(phase: Phase): List<String> = when (phase) {

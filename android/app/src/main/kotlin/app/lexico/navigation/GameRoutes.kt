@@ -97,6 +97,13 @@ internal fun DuplicateRoute(screen: Screen.Duplicate, lexico: Lexico, nav: Navig
 }
 
 @Composable
+internal fun PoliDuplicateRoute(screen: Screen.PoliDuplicate, lexico: Lexico, nav: Navigator, themes: ThemeState) {
+  WhenReady(rememberCreated(screen) { lexico.newPoliDuplicate(screen.config.toSetup()) }, "Preparando posiciones…") {
+    DuplicatePlay(it, nav, themes, lexico.poliDuplicateRecords, lexico.finishedGames)
+  }
+}
+
+@Composable
 internal fun RecallRoute(screen: Screen.Recall, lexico: Lexico, nav: Navigator, themes: ThemeState) {
   val scope = rememberCoroutineScope()
   val session = remember(screen) { RecallSession(screen.config, engineGames(lexico), recallRecords(lexico.recallRecords, screen.config), scope) }
@@ -163,7 +170,7 @@ internal fun DuplicatePlay(game: DuplicateGame, nav: Navigator, themes: ThemeSta
   val state by game.state.collectAsState()
   val finished = state.phase is DuplicatePhase.Finished
   remember(finished) { if (finished) records.submit(game.setup, efficiencyTenths(state)) }
-  LookupOnlyWhenOver(finished) { DuplicateScreen(duplicateView(state, controller.notice), themes.board, controller) { themes.picking = true } }
+  LookupOnlyWhenOver(finished) { DuplicateScreen(duplicateView(state, controller.notice, game.reviewable), themes.board, controller) { themes.picking = true } }
   exporting?.let { GameExport(it, games, themes.board) { exporting = null } }
 }
 

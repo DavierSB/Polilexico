@@ -27,17 +27,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.lexico.ui.common.SectionTitle
 
-internal enum class RivalTab(val label: String) { LOCAL("Local"), ONLINE("En línea") }
-
-@Composable
-internal fun RivalTabs(selected: RivalTab, onlineLabel: String, select: (RivalTab) -> Unit) {
-  PrimaryTabRow(selectedTabIndex = selected.ordinal) {
-    RivalTab.entries.forEach { tab ->
-      Tab(selected = tab == selected, onClick = { select(tab) }, text = { Text(if (tab == RivalTab.ONLINE) onlineLabel else tab.label, maxLines = 1) })
-    }
-  }
-}
-
 @Composable
 internal fun RivalTabs(human: Boolean, select: (human: Boolean) -> Unit) {
   PrimaryTabRow(selectedTabIndex = if (human) 1 else 0) {

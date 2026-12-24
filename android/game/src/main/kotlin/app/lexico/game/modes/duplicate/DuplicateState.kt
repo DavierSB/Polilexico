@@ -32,6 +32,9 @@ data class RoundResult(
   val masterBingo: Boolean = false,
   val myBingo: Boolean = false,
   val assumed: AssumedPlay = AssumedPlay(myText, myScore, hit, myBingo),
+  val top: List<TopPlay> = emptyList(),
 )
+
+data class TopPlay(val text: String, val score: Int, val mine: Boolean)
 
 data class AssumedPlay(val text: String, val score: Int, val hit: Boolean, val bingo: Boolean, val invalid: Boolean = false)

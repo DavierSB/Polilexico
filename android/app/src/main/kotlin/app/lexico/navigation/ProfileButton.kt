@@ -20,6 +20,7 @@ import app.lexico.ui.common.MessagesButton
 import app.lexico.ui.common.RecordItem
 import app.lexico.ui.common.RecordsDialog
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -28,23 +29,26 @@ import androidx.compose.ui.unit.sp
 import app.lexico.ui.common.PersonAvatar
 
 @Composable
-internal fun AccountButtons(session: OnlineSession, lexico: Lexico, records: Boolean, onOpen: () -> Unit) {
-  if (records) RecordsButton()
+internal fun AccountButtons(session: OnlineSession, lexico: Lexico, records: Boolean, onGame: (Screen) -> Unit, onOpen: () -> Unit) {
+  if (records) RecordsButton(onGame)
   HeaderMessages(lexico)
   ProfileButton(session, onOpen)
 }
 
 @Composable
-private fun RecordsButton() {
+internal fun RecordsButton(onGame: (Screen) -> Unit) {
   val online = rememberOnline()
   var open by remember { mutableStateOf(false) }
-  IconButton(onClick = { open = true }) { Text("🏆", fontSize = 20.sp) }
+  TextButton(onClick = { open = true }) { Text("Records") }
   if (!open) return
   val loaded by produceState<Result<List<RecordHolder?>>?>(null) { value = online.api.records() }
   ProvidePhotos(online, Lobby()) {
-    RecordsDialog(loaded?.getOrNull()?.map { it?.let { h -> RecordItem(h.name, h.country, h.value) } }, loaded?.exceptionOrNull()?.message) { open = false }
+    RecordsDialog(loaded?.getOrNull()?.map { it?.let { h -> recordItem(h, onGame) } }, loaded?.exceptionOrNull()?.message) { open = false }
   }
 }
+
+private fun recordItem(h: RecordHolder, onGame: (Screen) -> Unit): RecordItem =
+  RecordItem(h.name, h.country, h.value, h.word, h.game?.let { id -> { onGame(Screen.RecordReview(id)) } })
 
 @Composable
 private fun HeaderMessages(lexico: Lexico) {
@@ -66,4 +70,4 @@ internal fun ProfileButton(session: OnlineSession, onOpen: () -> Unit) {
 }
 
 internal val Screen.showsProfile: Boolean
-  get() = this == Screen.NewClassic || this == Screen.NewDuplicate
+  get() = this is Screen.Play

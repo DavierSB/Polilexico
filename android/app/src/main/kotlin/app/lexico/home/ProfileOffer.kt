@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import app.lexico.game.storage.Mode
 import app.lexico.navigation.Screen
 import app.lexico.online.Online
 
@@ -25,18 +24,12 @@ internal fun rememberProfileOffer(presence: Int?, go: (Screen) -> Unit): (Screen
 }
 
 private fun shouldOffer(online: Online, target: Screen, presence: Int?): Boolean =
-  modeOf(target) != null && !online.store.profileOffered && (presence ?: 0) > 0
+  target is Screen.Play && !online.store.profileOffered && (presence ?: 0) > 0
 
 private fun answer(online: Online, target: Screen, create: Boolean, go: (Screen) -> Unit) {
   online.store.profileOffered = true
   go(target)
   if (create) go(Screen.OnlineAccount)
-}
-
-private fun modeOf(screen: Screen): Mode? = when (screen) {
-  Screen.NewClassic -> Mode.CLASSIC
-  Screen.NewDuplicate -> Mode.DUPLICATE
-  else -> null
 }
 
 @Composable

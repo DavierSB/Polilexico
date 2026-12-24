@@ -10,6 +10,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import app.lexico.ui.common.RankItem
+import app.lexico.ui.common.TourDetail
+import app.lexico.ui.common.TourItem
 
 internal const val OFFLINE = "No se pudo conectar con el servidor."
 
@@ -24,9 +27,11 @@ sealed interface PhotoReply {
 
 data class AccountForm(val name: String, val country: String, val password: String, val email: String = "")
 
-data class RecordHolder(val name: String, val country: String, val value: Int)
+data class RecordHolder(val name: String, val country: String, val value: Int, val word: String, val game: Long? = null)
 
-private val RECORD_KEYS = listOf("games", "wins", "bingo", "score")
+data class RecordGame(val log: String, val gcg: String)
+
+private val RECORD_KEYS = listOf("games", "wins", "bingo", "plain", "score")
 
 data class OnlineStatsRow(
   val mode: String, val games: Int, val wins: Int, val losses: Int, val draws: Int,
@@ -52,6 +57,8 @@ class OnlineApi(private val server: () -> String, private val http: OkHttpClient
 
   suspend fun updateAccount(token: String, form: AccountForm): Result<AccountForm> =
     call("PUT", "/account", form.json(), token).map(::accountForm)
+
+  suspend fun deleteAccount(form: AccountForm): Result<Unit> = call("POST", "/account/delete", form.json()).map { }
 
   private fun accountForm(json: JSONObject): AccountForm =
     AccountForm(json.getString("name"), json.getString("country"), "", json.optString("email"))
@@ -84,7 +91,26 @@ class OnlineApi(private val server: () -> String, private val http: OkHttpClient
 
   suspend fun records(): Result<List<RecordHolder?>> = call("GET", "/records").map { json -> RECORD_KEYS.map { holder(json.optJSONObject(it)) } }
 
-  private fun holder(o: JSONObject?): RecordHolder? = o?.let { RecordHolder(it.optString("name"), it.optString("country"), it.optInt("value")) }
+  private fun holder(o: JSONObject?): RecordHolder? = o?.let {
+    RecordHolder(it.optString("name"), it.optString("country"), it.optInt("value"), it.optString("word"), it.optLong("game").takeIf { id -> id > 0 })
+  }
+
+  suspend fun recordGame(id: Long): Result<RecordGame> =
+    call("GET", "/records/game?id=$id").map { RecordGame(it.getString("log"), it.optString("gcg")) }
+
+  suspend fun tournaments(token: String): Result<List<TourItem>> =
+    call("GET", "/tournaments", token = token).map { tourItems(it.optJSONArray("tournaments")) }
+
+  suspend fun tournament(token: String, id: String): Result<TourDetail> = call("GET", "/tournament?id=${enc(id)}", token = token).map(::tourDetail)
+
+  suspend fun tourGame(token: String, tour: String, id: String): Result<TourGameSnap> =
+    call("GET", "/tournament/game?tour=${enc(tour)}&id=${enc(id)}", token = token).map(::tourGameSnap)
+
+  suspend fun joinTournament(token: String, id: String): Result<Unit> = call("POST", "/tournament/join", JSONObject().put("id", id), token).map { }
+
+  suspend fun leaveTournament(token: String, id: String): Result<Unit> = call("POST", "/tournament/leave", JSONObject().put("id", id), token).map { }
+
+  suspend fun ranking(query: String): Result<List<RankItem>> = call("GET", "/ranking?q=${enc(query)}").map { rankItems(it.optJSONArray("players")) }
 
   suspend fun backup(token: String): Result<String> = call("GET", "/backup", token = token).map { it.optString("data") }
 

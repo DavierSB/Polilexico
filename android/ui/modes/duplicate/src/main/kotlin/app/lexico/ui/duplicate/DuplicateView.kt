@@ -32,6 +32,7 @@ data class DuplicateView(
   val paused: Boolean = false,
   val revealAtEnd: Boolean = false,
   val invalidPlays: List<InvalidPlay> = emptyList(),
+  val reviewable: Boolean = true,
 ) {
   val myScore: Int get() = rounds.sumOf { it.mine.points }
   val masterScore: Int get() = rounds.sumOf { it.master.points }

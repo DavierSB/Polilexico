@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.lexico.game.Lexico
-import app.lexico.home.HomeLogo
 import app.lexico.menu.AboutDialog
 import app.lexico.menu.COMMUNITY_URL
 import app.lexico.menu.ContactDialog
@@ -43,6 +42,8 @@ import app.lexico.ui.board.Themed
 import app.lexico.ui.classic.LocalShowUnseen
 import app.lexico.ui.common.LocalConfettiStart
 import app.lexico.ui.common.LocalHomeButton
+import app.lexico.ui.common.LocalOnlineChip
+import app.lexico.home.BarChip
 import app.lexico.update.UpdateCard
 import app.lexico.update.Updates
 import kotlinx.coroutines.launch
@@ -66,6 +67,8 @@ fun App(lexico: Lexico, settings: Settings, updates: Updates, version: String) {
         }
         IncomingInvites(nav, settings.noChallenges, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(12.dp))
         UpdateOffer(nav, updates, cues::click, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
+        RemoteAsks(nav, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 88.dp))
+        if (engine?.isSuccess == true) TourAnnouncement(nav)
       }
       Dialogs(settings, themes, menu, version)
     }
@@ -112,6 +115,7 @@ private fun Screens(
       LocalCues provides cues::play,
       LocalConfettiStart provides { cues.play(Cue.CELEBRATION) },
       LocalHomeButton provides rememberHomeButton(nav, lexico),
+      LocalOnlineChip provides rememberBarChip(nav),
     ) {
       WordLookupHost(lexico, cues::click) { Content(nav.current, lexico, nav, settings, themes, hasUpdate, onMenu = menu::open) }
     }
@@ -120,17 +124,16 @@ private fun Screens(
 
 @Composable
 private fun rememberHomeButton(nav: Navigator, lexico: Lexico): (@Composable () -> Unit)? {
-  val busy = nav.current.isActivity
   val session by rememberOnline().account.session.collectAsState()
   val profile = session?.takeIf { nav.current.showsProfile }
-  return remember(nav, busy, profile) {
-    when {
-      profile != null -> { { AccountButtons(profile, lexico, records = nav.current == Screen.NewClassic) { nav.go(Screen.OnlineProfile) } } }
-      busy -> null
-      else -> { { HomeLogo(nav::home) } }
-    }
+  return remember(nav, profile) {
+    profile?.let { p -> { AccountButtons(p, lexico, records = nav.current is Screen.Play, onGame = nav::go) { nav.go(Screen.OnlineProfile) } } }
   }
 }
+
+@Composable
+private fun rememberBarChip(nav: Navigator): @Composable (compact: Boolean) -> Unit =
+  remember(nav) { { compact -> BarChip(compact, nav::go) } }
 
 @Composable
 private fun rememberCuePlayer(settings: Settings): CuePlayer {
