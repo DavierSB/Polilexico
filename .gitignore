@@ -16,3 +16,7 @@ keystore.properties
 *.keystore
 
 .claude/
+
+/lexicon.key
+server/server
+server/srv.pid

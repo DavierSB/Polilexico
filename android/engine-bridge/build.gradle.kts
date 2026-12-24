@@ -12,6 +12,7 @@ val buildEngineGo = tasks.register<Exec>("buildEngineGo") {
   inputs.file("build_engine.sh")
   inputs.files(fileTree(engine) { include("**/*.go", "go.mod", "go.sum") })
   inputs.files(lexica.resolve("sources.txt"), lexica.resolve("download.sh"))
+  inputs.files(rootProject.file("../tools/lexicon_seal.sh"), rootProject.file("../lexicon.key"))
   inputs.files(fileTree(macondo) {
     include("**/*.go", "go.mod", "go.sum")
     include("data/letterdistributions/spanish", "data/strategy/default/*.json", "data/strategy/default/*.csv")
@@ -38,7 +39,7 @@ android {
     }
   }
   androidResources {
-    noCompress += listOf("kwg", "klv2")
+    noCompress += listOf("sealed", "klv2")
   }
 }
 

@@ -5,6 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 OUT="${1:-build/site}"
 MACONDO="$(cd ../third_party/macondo && pwd)"
 LEXICA=../third_party/woogles-lexica
+SEAL=../tools/lexicon_seal.sh
 WORK=build/work
 ENGINE="$OUT/engine"
 PART_SIZE=1M
@@ -18,9 +19,11 @@ STAMP=$(cd site && find js css -type f | sort | xargs cat | sha256sum | cut -c1-
 mkdir -p "$OUT/app/$STAMP"
 mv "$OUT/js" "$OUT/css" "$OUT/app/$STAMP/"
 sed -i 's#url("../fonts/#url("../../../fonts/#g' "$OUT/app/$STAMP/css/base.css"
-sed -i "s#href=\"css/#href=\"app/$STAMP/css/#g; s#src=\"js/#src=\"app/$STAMP/js/#g" "$OUT/index.html"
+sed -i "s#href=\"css/#href=\"app/$STAMP/css/#g; s#\(src\|href\)=\"js/#\1=\"app/$STAMP/js/#g" "$OUT/index.html"
 
-cp "$LEXICA"/FILE2017.{kwg,klv2} "$WORK/data/lexica/gaddag/"
+"$SEAL" seal "$LEXICA"/FILE2017.kwg "$WORK/data/lexica/gaddag/FILE2017.kwg.sealed"
+cp "$LEXICA"/FILE2017.klv2 "$WORK/data/lexica/gaddag/"
+SECRET=$("$SEAL" secret)
 cp "$MACONDO"/data/letterdistributions/spanish "$WORK/data/letterdistributions/"
 cp "$MACONDO"/data/strategy/default/{preendgame.json,quackle_preendgame.json,winpct.csv} "$WORK/data/strategy/default/"
 
@@ -34,7 +37,7 @@ printf '{"Replace":{"%s":"%s","%s":"%s"}}\n' \
   "$MACONDO/triton/client.go" "$SLIM/triton.go.txt" \
   "$MACONDO/game/mlhelper.go" "$SLIM/mlhelper.go.txt" > "$WORK/overlay.json"
 OVERLAY="$(cd "$WORK" && pwd)/overlay.json"
-(cd wasm && GOWORK=off GOOS=js GOARCH=wasm go build -buildvcs=false -overlay "$OVERLAY" -trimpath -ldflags="-s -w" -o "$OLDPWD/$WORK/engine.wasm" .)
+(cd wasm && GOWORK=off GOOS=js GOARCH=wasm go build -buildvcs=false -overlay "$OVERLAY" -trimpath -ldflags="-s -w -X lexico/engine/internal/vault.secret=$SECRET" -o "$OLDPWD/$WORK/engine.wasm" .)
 cp "$(cd wasm && GOWORK=off go env GOROOT)/lib/wasm/wasm_exec.js" "$ENGINE/"
 
 mkdir -p "$ENGINE/parts"

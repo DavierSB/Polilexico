@@ -3,6 +3,7 @@ package core
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -13,6 +14,8 @@ import (
 	"github.com/domino14/macondo/game"
 	pb "github.com/domino14/macondo/gen/api/proto/macondo"
 	"github.com/domino14/word-golib/tilemapping"
+
+	"lexico/engine/internal/vault"
 )
 
 const Lexicon = "FILE2017"
@@ -73,6 +76,9 @@ func RenamePlayers(g *game.Game, first, second string) error {
 }
 
 func setUp(dataDir, saves string) error {
+	if err := vault.Open(filepath.Join(dataDir, "lexica", "gaddag", Lexicon+".kwg")); err != nil {
+		return err
+	}
 	c := newConfig(dataDir)
 	r, err := newRules(c)
 	if err != nil {
