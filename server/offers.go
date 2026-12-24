@@ -10,5 +10,5 @@ func (h *hub) announceDuplicate(host *client, code string) {
 }
 
 func (h *hub) idle(c *client) bool {
-	return c.room == nil && !h.busy(c.player.ID)
+	return c.room == nil && !h.busy(c.player.ID) && !h.hasLive(c.player.ID)
 }

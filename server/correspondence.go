@@ -180,7 +180,7 @@ func (h *hub) corrRoomOf(id string) *classicRoom {
 }
 
 func (h *hub) openCorrespondence(c *client, a adjourned) {
-	if h.playing(c) {
+	if h.blocked(c, false) {
 		c.send(notice("involved", involvedReason))
 		return
 	}

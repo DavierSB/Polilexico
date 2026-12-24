@@ -31,22 +31,23 @@ type room interface {
 }
 
 type hub struct {
-	mu        sync.Mutex
-	store     store
-	rooms     map[string]room
-	opened    map[string]uint64
-	nextRoom  uint64
-	seats     map[string]room
-	online    map[string]*client
-	adjourned map[string]adjourned
-	missed    map[string]bool
-	corrRooms map[string]*classicRoom
-	corrMu    sync.Mutex
-	tours     *tourBook
+	mu         sync.Mutex
+	store      store
+	rooms      map[string]room
+	opened     map[string]uint64
+	nextRoom   uint64
+	seats      map[string]room
+	online     map[string]*client
+	adjourned  map[string]adjourned
+	missed     map[string]bool
+	corrRooms  map[string]*classicRoom
+	corrMu     sync.Mutex
+	resumeAsks map[string]string
+	tours      *tourBook
 }
 
 func newHub(st store) *hub {
-	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}, corrRooms: map[string]*classicRoom{}, tours: newTourBook(st)}
+	return &hub{store: st, rooms: map[string]room{}, opened: map[string]uint64{}, seats: map[string]room{}, online: map[string]*client{}, adjourned: map[string]adjourned{}, missed: map[string]bool{}, corrRooms: map[string]*classicRoom{}, resumeAsks: map[string]string{}, tours: newTourBook(st)}
 }
 
 func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +64,7 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.goOffline(c) {
 		h.withdrawSeeksOf(c.player.ID, h.waitingRoomOf(c.player.ID))
+		h.awayFromLive(c.player.ID)
 	}
 	h.changed()
 }
@@ -91,6 +93,10 @@ func (h *hub) handle(ctx context.Context, c *client, m message) {
 		h.resume(c, m.Code)
 	case m.T == "seen":
 		h.markSeen(c, m.Code)
+	case m.T == "adjournReply" && m.Code != "":
+		h.answerAdjourn(c, m)
+	case m.T == "resumeReply":
+		h.answerResume(c, m)
 	case m.T == "tell":
 		h.tell(c, m)
 	case m.T == "start" && m.Code != "":
@@ -128,11 +134,13 @@ func (h *hub) hello(ctx context.Context, c *client, m message) {
 	if r := h.roomOf(p.ID); r != nil && !r.finished() {
 		r.enter(c)
 	}
+	h.backToLive(p.ID)
 	c.send(h.lobbyFor(p))
 }
 
 func (h *hub) create(c *client, m message, invitee *player) {
-	if h.involved(c.player.ID) {
+	duplicate := m.Mode == modeDuplicate
+	if h.cannotCreate(c, duplicate) {
 		c.send(notice("involved", involvedReason))
 		return
 	}
@@ -140,13 +148,15 @@ func (h *hub) create(c *client, m message, invitee *player) {
 		c.send(notice("error", err))
 		return
 	}
-	h.leaveCurrent(c)
+	if duplicate || !h.viewingGame(c) {
+		h.leaveCurrent(c)
+	}
 	h.mu.Lock()
 	code := h.freeCode()
 	r := newRoom(h, code, c.player, m, invitee)
 	h.register(code, r)
 	h.mu.Unlock()
-	if m.Mode == modeDuplicate {
+	if duplicate {
 		h.seatHost(c, r, code)
 	}
 	h.changed()
@@ -191,19 +201,31 @@ func (h *hub) challenge(c *client, m message) {
 }
 
 func (h *hub) join(c *client, code string) {
-	if h.playing(c) {
+	r := h.roomByCode(code)
+	if r != c.room && h.blocked(c, isDuplicate(r)) {
 		c.send(notice("error", "Termina tu partida antes de entrar a otra."))
 		return
 	}
-	r := h.roomByCode(code)
 	if r == nil || !h.joinable(r, c) {
 		c.send(notice("error", "Esa partida ya no está disponible."))
+		return
+	}
+	if cr, ok := r.(*classicRoom); ok && cr.hasSeat(c.player.ID) {
+		h.reopen(c, cr)
 		return
 	}
 	if r != c.room {
 		h.leaveCurrent(c)
 	}
 	h.withdrawSeeksOf(c.player.ID, code)
+	r.enter(c)
+	h.changed()
+}
+
+func (h *hub) reopen(c *client, r *classicRoom) {
+	if c.room != room(r) {
+		h.leaveCurrent(c)
+	}
 	r.enter(c)
 	h.changed()
 }
@@ -217,6 +239,11 @@ func (h *hub) cancel(c *client, code string) {
 	if r := h.roomByCode(code); r != nil {
 		r.cancel(c.player.ID, hostClosed)
 	}
+}
+
+func isDuplicate(r room) bool {
+	_, dup := r.(*duplicateRoom)
+	return dup
 }
 
 func (h *hub) playing(c *client) bool {
@@ -234,7 +261,7 @@ func (h *hub) busy(playerID string) bool {
 }
 
 func (h *hub) watch(c *client, code string) {
-	if h.playing(c) {
+	if h.blocked(c, false) {
 		c.send(notice("error", "Termina tu partida antes de mirar otra."))
 		return
 	}
@@ -247,7 +274,7 @@ func (h *hub) watch(c *client, code string) {
 }
 
 func (h *hub) startSeek(c *client, code string) {
-	if h.playing(c) {
+	if h.blocked(c, true) {
 		c.send(notice("error", "Termina tu partida antes de empezar otra."))
 		return
 	}

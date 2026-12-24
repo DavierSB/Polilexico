@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"lexico/engine/modes/classic"
 )
 
 type store interface {
@@ -14,7 +16,7 @@ type store interface {
 	LogIn(ctx context.Context, a account) (session, error)
 	Refresh(ctx context.Context, refreshToken string) (session, error)
 	Identify(ctx context.Context, accessToken string) (player, error)
-	Record(ctx context.Context, r result) error
+	Record(ctx context.Context, r result) (int64, error)
 	Stats(ctx context.Context, p player) ([]statsRow, error)
 	Find(ctx context.Context, name, country string) (player, error)
 	Backup(ctx context.Context, p player) (string, error)
@@ -22,6 +24,8 @@ type store interface {
 	SavePhoto(ctx context.Context, p player, data string) error
 	Account(ctx context.Context, p player) (accountView, error)
 	UpdateAccount(ctx context.Context, p player, a account) (accountView, error)
+	DeleteAccount(ctx context.Context, p player) error
+	SetPassword(ctx context.Context, a account) error
 	Photo(ctx context.Context, name, country string) (photo, error)
 	PhotoByID(ctx context.Context, id string) (photo, error)
 	Ping(ctx context.Context) error
@@ -31,6 +35,9 @@ type store interface {
 	DueAdjourned(ctx context.Context, before time.Time) ([]adjourned, error)
 	Correspondence(ctx context.Context) ([]adjourned, error)
 	Records(ctx context.Context) (records, error)
+	RecordGames(ctx context.Context) ([]int64, error)
+	SaveReplay(ctx context.Context, gameID int64, data []byte) error
+	Replay(ctx context.Context, gameID int64) ([]byte, error)
 	SaveTournament(ctx context.Context, t tournament) error
 	Tournaments(ctx context.Context) ([]tournament, error)
 	Ranking(ctx context.Context, query string) ([]rankRow, error)
@@ -49,6 +56,7 @@ const (
 	errBadPassword = userError("La contraseña debe tener al menos 6 caracteres.")
 	errBadEmail    = userError("Ese correo no es válido.")
 	errEmailTaken  = userError("Ese correo ya está en uso.")
+	errNoAccount   = userError("No hay ninguna cuenta con ese nombre en ese país.")
 )
 
 type account struct {
@@ -77,17 +85,21 @@ type result struct {
 	Settings  map[string]any
 	StartedAt time.Time
 	Players   []placing
+	Replay    *classic.Replay
 }
 
 type placing struct {
-	UserID     string   `json:"user_id,omitempty"`
-	Name       string   `json:"name"`
-	Score      int      `json:"score"`
-	Result     string   `json:"result"`
-	Place      int      `json:"place"`
-	BestBingo  int      `json:"best_bingo"`
-	BestPlay   int      `json:"best_play"`
-	Efficiency *float64 `json:"efficiency,omitempty"`
+	UserID        string   `json:"user_id,omitempty"`
+	Name          string   `json:"name"`
+	Score         int      `json:"score"`
+	Result        string   `json:"result"`
+	Place         int      `json:"place"`
+	BestBingo     int      `json:"best_bingo"`
+	BestBingoWord string   `json:"best_bingo_word"`
+	BestPlay      int      `json:"best_play"`
+	BestPlain     int      `json:"best_plain"`
+	BestPlainWord string   `json:"best_plain_word"`
+	Efficiency    *float64 `json:"efficiency,omitempty"`
 }
 
 type statsRow struct {

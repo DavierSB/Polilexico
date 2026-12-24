@@ -14,6 +14,8 @@ type seat struct {
 	client *client
 	chat   chatState
 	awayAt time.Time
+	parked bool
+	unseen bool
 }
 
 func (s *seat) send(m message) {
@@ -23,7 +25,7 @@ func (s *seat) send(m message) {
 }
 
 func (s *seat) online() bool {
-	return s.client != nil
+	return s.client != nil || s.parked
 }
 
 func nobodyOnline(seats []*seat) bool {

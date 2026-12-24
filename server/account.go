@@ -133,3 +133,41 @@ func emailOrHidden(email string) string {
 	}
 	return email
 }
+
+func (s *memoryStore) DeleteAccount(_ context.Context, p player) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	u := s.users[p.ID]
+	if u == nil {
+		return errSession
+	}
+	delete(s.byName, memoryKey(account{Name: u.Name, Country: u.Country}))
+	delete(s.users, p.ID)
+	delete(s.backups, p.ID)
+	delete(s.photos, p.ID)
+	s.dropTokens(p.ID)
+	s.dropPending(p.ID)
+	return nil
+}
+
+func (s *memoryStore) dropTokens(id string) {
+	for _, tokens := range []map[string]string{s.access, s.refresh} {
+		for t, owner := range tokens {
+			if owner == id {
+				delete(tokens, t)
+			}
+		}
+	}
+}
+
+func (s *memoryStore) dropPending(id string) {
+	for key, a := range s.pending {
+		if a.has(id) {
+			delete(s.pending, key)
+		}
+	}
+}
+
+func (s *supabaseStore) DeleteAccount(ctx context.Context, p player) error {
+	return s.call(ctx, request{method: "DELETE", path: "/auth/v1/admin/users/" + p.ID}, nil)
+}

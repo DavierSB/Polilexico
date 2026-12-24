@@ -123,6 +123,10 @@ func (r *classicRoom) closeRecord() {
 }
 
 func (r *classicRoom) park(s *seat) {
+	if r.corr == nil && !r.untimed && r.inPlay() {
+		r.parkLive(s)
+		return
+	}
 	if r.corr == nil {
 		r.leave(s)
 		return
@@ -151,7 +155,7 @@ func (r *classicRoom) parkIfCorrespondence(c *client) bool {
 }
 
 func (r *classicRoom) vacate(c *client) {
-	if !r.parkIfCorrespondence(c) {
+	if !r.parkIfCorrespondence(c) && !r.parkIfLive(c) {
 		r.handle(c, message{T: "leave"})
 	}
 }

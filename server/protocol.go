@@ -1,12 +1,13 @@
 package main
 
 const (
-	protocolVersion = 7
+	protocolVersion = 8
 	minProtocol     = 3
 	tellProtocol    = 4
 	claimProtocol   = 5
 	recordProtocol  = 6
 	finalProtocol   = 7
+	multiProtocol   = 8
 )
 
 const (
@@ -39,6 +40,7 @@ type message struct {
 	HostAway   bool            `json:"hostAway,omitempty"`
 	Players    []string        `json:"players,omitempty"`
 	Online     bool            `json:"online,omitempty"`
+	Elsewhere  bool            `json:"elsewhere,omitempty"`
 	Country    string          `json:"country,omitempty"`
 	Seeks      []seek          `json:"seeks,omitempty"`
 	Invites    []seek          `json:"invites,omitempty"`
@@ -50,6 +52,7 @@ type message struct {
 	AwayMs     int64           `json:"awayMs,omitempty"`
 	FinalMs    int64           `json:"finalMs,omitempty"`
 	Adjourned  []adjournedItem `json:"adjourned,omitempty"`
+	LiveSeats  []liveSeat      `json:"liveSeats,omitempty"`
 	Resume     bool            `json:"resume,omitempty"`
 	Record     string          `json:"record,omitempty"`
 	GCG        string          `json:"gcg,omitempty"`

@@ -134,6 +134,19 @@ func TestDuplicateResultRanksPlayers(t *testing.T) {
 	}
 }
 
+func TestDuplicateResultKeepsTheWords(t *testing.T) {
+	r := &duplicateRoom{seats: []*seat{{name: "Ana"}, {name: "Beto"}}}
+	var final tableSummary
+	json.Unmarshal([]byte(`{"Phase":"finished","Rounds":[{"Plays":[
+		{"Name":"Ana","Kind":"play","Points":80,"TileCount":7,"Total":80,"Word":"CABALLAJE"},
+		{"Name":"Beto","Kind":"play","Points":20,"TileCount":2,"Total":20,"Word":"XI"}]}]}`), &final)
+	res := duplicateResult(r, final)
+	ana, beto := res.Players[0], res.Players[1]
+	if ana.BestBingoWord != "CABALLAJE" || ana.BestPlain != 0 || beto.BestPlain != 20 || beto.BestPlainWord != "XI" {
+		t.Fatalf("%+v %+v", ana, beto)
+	}
+}
+
 func newTestServer(t *testing.T) *testServer {
 	t.Helper()
 	engineOnce.Do(func() {
@@ -150,6 +163,10 @@ func newTestServer(t *testing.T) *testServer {
 
 func (s *testServer) player(t *testing.T, name, country string) *testClient {
 	return s.connect(t, s.signUp(t, name, country))
+}
+
+func (s *testServer) oldPlayer(t *testing.T, name, country string) *testClient {
+	return s.connectAs(t, s.signUp(t, name, country), multiProtocol-1)
 }
 
 func (s *testServer) signUp(t *testing.T, name, country string) session {
@@ -195,7 +212,7 @@ func (s *testServer) connectAs(t *testing.T, sess session, version int) *testCli
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &testClient{t: t, conn: conn, in: make(chan message, 256)}
+	c := &testClient{t: t, conn: conn, in: make(chan message, 256), name: sess.Name, country: sess.Country}
 	go c.read()
 	t.Cleanup(func() { conn.Close(websocket.StatusNormalClosure, "") })
 	c.send(message{T: "hello", Version: version, Token: sess.AccessToken})
@@ -410,9 +427,9 @@ func TestCancelledSeekDisappears(t *testing.T) {
 	beto.waitFor("error")
 }
 
-func TestNoPublishingDuringAGame(t *testing.T) {
+func TestNoPublishingDuringAGameWithAnOldApp(t *testing.T) {
 	srv := newTestServer(t)
-	ana, beto := srv.player(t, "Ana", "CU"), srv.player(t, "Beto", "ES")
+	ana, beto := srv.player(t, "Ana", "CU"), srv.oldPlayer(t, "Beto", "ES")
 	ana.send(message{T: "create", Mode: modeClassic})
 	beto.send(message{T: "join", Code: ana.mySeeks(1)[0].ID})
 	beto.waitFor("state")

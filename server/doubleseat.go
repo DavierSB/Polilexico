@@ -3,6 +3,9 @@ package main
 import "log"
 
 func (h *hub) settleSeat(playerID string, prev, r room) {
+	if h.bothLive(playerID, prev, r) {
+		return
+	}
 	keep := h.keepOne(prev, r)
 	h.mu.Lock()
 	if cur := h.seats[playerID]; cur == prev || cur == r {
@@ -58,4 +61,9 @@ func (r *duplicateRoom) forceAdjourn() bool {
 	}
 	r.saveAndClose(nil)
 	return r.recorded
+}
+
+func (h *hub) bothLive(playerID string, prev, r room) bool {
+	c := h.clientOf(playerID)
+	return c != nil && c.version >= multiProtocol && !isDuplicate(prev) && !isDuplicate(r)
 }

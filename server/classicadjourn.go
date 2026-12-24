@@ -34,7 +34,7 @@ func (r *classicRoom) adjourn(s *seat) {
 
 func (r *classicRoom) ask(s, other *seat) {
 	r.asker = s
-	other.send(message{T: "adjournAsk", Name: s.name})
+	r.deliver(other, message{T: "adjournAsk", Name: s.name, Code: r.code})
 	if other.online() {
 		s.send(notice("rejected", "Propuesta enviada a "+other.name+"."))
 		return
@@ -66,7 +66,7 @@ func (r *classicRoom) replyAdjourn(s *seat, accept bool) {
 		r.saveAndClose(asker)
 		return
 	}
-	asker.send(notice("rejected", s.name+" no quiere aplazar."))
+	r.deliver(asker, notice("rejected", s.name+" no quiere aplazar."))
 }
 
 func (r *classicRoom) awayChanged(s *seat) {
@@ -91,7 +91,7 @@ func (r *classicRoom) cameBack(s *seat) {
 	stopTimer(r.vacantTimer)
 	if r.asker == r.rival(s) {
 		stopTimer(r.askTimer)
-		s.send(message{T: "adjournAsk", Name: r.asker.name})
+		r.deliver(s, message{T: "adjournAsk", Name: r.asker.name, Code: r.code})
 	}
 }
 

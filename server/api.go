@@ -16,11 +16,14 @@ func routes(h *hub, st store) http.Handler {
 	mux.HandleFunc("GET /ws", h.serve)
 	mux.HandleFunc("GET /presence", presence(h))
 	mux.HandleFunc("GET /records", serveRecords(st))
+	mux.HandleFunc("GET /records/game", serveReplay(st))
 	photos := newPhotoCache()
 	mux.HandleFunc("GET /photo", servePhoto(st, photos))
 	mux.HandleFunc("PUT /photo", authed(st, savePhoto(st, photos)))
 	mux.HandleFunc("GET /account", authed(st, accountInfo(st)))
 	mux.HandleFunc("PUT /account", authed(st, updateAccount(st, photos)))
+	mux.HandleFunc("POST /account/delete", deleteAccount(h, st, photos))
+	mux.HandleFunc("POST /admin/password", resetPassword(st))
 	mux.HandleFunc("POST /signup", signUp(st))
 	mux.HandleFunc("POST /login", logIn(st))
 	mux.HandleFunc("POST /refresh", refresh(st))
@@ -29,6 +32,7 @@ func routes(h *hub, st store) http.Handler {
 	mux.HandleFunc("GET /backup", authed(st, backup(st)))
 	mux.HandleFunc("PUT /backup", authed(st, saveBackup(st)))
 	tourRoutes(mux, h, st)
+	transferRoutes(mux)
 	return withCORS(mux)
 }
 

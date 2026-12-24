@@ -28,7 +28,7 @@ type tourSummary struct {
 
 type tourView struct {
 	tourSummary
-	Players   []entrantView  `json:"players"`
+	Players   []entrantView  `json:"entrants"`
 	Standings []standing     `json:"standings"`
 	Games     []tourGameView `json:"games"`
 }
@@ -48,11 +48,13 @@ type tourGameView struct {
 	Result  string `json:"result,omitempty"`
 	Reason  string `json:"reason,omitempty"`
 	AToMove bool   `json:"aToMove,omitempty"`
+	View    bool   `json:"view,omitempty"`
 }
 
 func tourRoutes(mux *http.ServeMux, h *hub, st store) {
 	mux.HandleFunc("GET /tournaments", authed(st, listTours(h)))
 	mux.HandleFunc("GET /tournament", authed(st, showTour(h)))
+	mux.HandleFunc("GET /tournament/game", authed(st, showTourGame(h)))
 	mux.HandleFunc("POST /tournament/join", authed(st, tourAction(h.joinTour)))
 	mux.HandleFunc("POST /tournament/leave", authed(st, tourAction(h.leaveTour)))
 	mux.HandleFunc("POST /tournament/test", testTour(h, st))
@@ -166,7 +168,9 @@ func (h *hub) tourDetail(id, playerID string) (tourView, error) {
 func (h *hub) gameView(t *tournament, g tourGame) tourGameView {
 	v := tourGameView{ID: g.ID, A: entrantIndex(t, g.A), B: entrantIndex(t, g.B), Leg: g.Leg, Result: g.Outcome, Reason: g.Reason}
 	v.ScoreA, v.ScoreB = g.scores()
-	if a, ok := h.adjourned[g.ID]; ok && !g.done() {
+	a, kept := h.adjourned[g.ID]
+	v.View = kept
+	if kept && !g.done() {
 		v.ScoreA, v.ScoreB, v.AToMove = a.ScoreA, a.ScoreB, a.AToMove
 	}
 	return v

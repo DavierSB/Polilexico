@@ -101,12 +101,14 @@ func idOf(t *testing.T, srv *testServer, c *testClient) string {
 	return p.ID
 }
 
-func TestResumeStartsAtOnceWhenBothAreOnline(t *testing.T) {
+func TestResumeStartsWhenTheRivalAccepts(t *testing.T) {
 	srv := newTestServer(t)
 	a, b, state := startedGame(t, srv)
 	agreeToAdjourn(a, b)
 	item := b.waitUntil(func(m message) bool { return m.T == "lobby" && len(m.Adjourned) == 1 }).Adjourned[0]
 	b.send(message{T: "resume", Code: item.ID})
+	ask := a.waitFor("resumeAsk")
+	a.send(message{T: "resumeReply", Code: ask.Code, Accept: true})
 	if again := a.waitFor("state"); again.First != state.First {
 		t.Fatalf("cambió de asiento al retomar: antes %v, ahora %v", state.First, again.First)
 	}

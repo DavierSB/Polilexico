@@ -22,6 +22,7 @@ type memoryStore struct {
 	access  map[string]string
 	refresh map[string]string
 	results []result
+	replays map[int64][]byte
 	backups map[string]string
 	photos  map[string]photo
 	pending map[string]adjourned
@@ -30,7 +31,7 @@ type memoryStore struct {
 
 func newMemoryStore() *memoryStore {
 	return &memoryStore{users: map[string]*memoryUser{}, byName: map[string]string{}, access: map[string]string{},
-		refresh: map[string]string{}, backups: map[string]string{}, photos: map[string]photo{}, pending: map[string]adjourned{}}
+		refresh: map[string]string{}, backups: map[string]string{}, photos: map[string]photo{}, pending: map[string]adjourned{}, replays: map[int64][]byte{}}
 }
 
 func (s *memoryStore) Name() string { return "sin Supabase: cuentas en memoria" }
@@ -78,11 +79,11 @@ func (s *memoryStore) Identify(_ context.Context, accessToken string) (player, e
 	return u.player, nil
 }
 
-func (s *memoryStore) Record(_ context.Context, r result) error {
+func (s *memoryStore) Record(_ context.Context, r result) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.results = append(s.results, r)
-	return nil
+	return int64(len(s.results)), nil
 }
 
 func (s *memoryStore) Stats(_ context.Context, p player) ([]statsRow, error) {

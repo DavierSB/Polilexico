@@ -36,6 +36,7 @@ type classicRoom struct {
 	final       finalPass
 	deadlineMs  int64
 	corr        *adjourned
+	moves       int
 }
 
 type listener func()
@@ -213,9 +214,13 @@ func (r *classicRoom) admit(c *client) *seat {
 
 func (r *classicRoom) seatHost() {
 	host := r.seatOf(r.hostID)
-	prev := r.hub.seat(host.player.ID, r)
 	r.hub.matched(host.player.ID, r.code)
 	c := r.hub.clientOf(host.player.ID)
+	if c != nil && c.version >= multiProtocol && c.room != room(r) && r.hub.viewingGame(c) {
+		r.parkHost(host, c)
+		return
+	}
+	prev := r.hub.seat(host.player.ID, r)
 	if c == nil || (c.room != nil && c.room == prev && prev != r) {
 		return
 	}
@@ -231,7 +236,10 @@ func (r *classicRoom) attach(s *seat, c *client) {
 		s.client.room = nil
 	}
 	s.client, c.room = c, r
-	s.awayAt = time.Time{}
+	s.awayAt, s.parked, s.unseen = time.Time{}, false, false
+	if r.match != nil {
+		r.hub.seat(s.player.ID, r)
+	}
 	c.send(r.roomMessage(s))
 	r.keepClaimsFor(c)
 	if r.match != nil {
@@ -249,7 +257,7 @@ func (r *classicRoom) start() {
 		r.closeAll("No se pudo empezar la partida.")
 		return
 	}
-	r.match, r.started = m, time.Now()
+	r.match, r.started, r.moves = m, time.Now(), m.Game().MoveCount()
 	r.timer.Stop()
 	m.SetClaims(r.claimsAllowed())
 	r.identify(m)
@@ -297,6 +305,9 @@ func (r *classicRoom) changed() {
 		r.sendState(s)
 	}
 	r.sendSpectatorState()
+	if !r.untimed {
+		r.tellParked()
+	}
 	if r.match.Game().Status().Over {
 		r.finish()
 	}
@@ -347,6 +358,9 @@ func (r *classicRoom) finish() {
 	r.recorded = true
 	record(r.hub.store, classicResult(r))
 	r.closeRecord()
+	if !r.untimed {
+		r.tellEnded()
+	}
 	r.expireIn(finishedTTL)
 	r.hub.changed()
 }
@@ -393,8 +407,12 @@ func (r *classicRoom) sendPresence() {
 	if len(r.seats) < 2 {
 		return
 	}
-	r.seats[0].send(message{T: "rival", Online: r.seats[1].online(), AwayMs: r.awayMs(r.seats[1])})
-	r.seats[1].send(message{T: "rival", Online: r.seats[0].online(), AwayMs: r.awayMs(r.seats[0])})
+	r.seats[0].send(r.presenceOf(r.seats[1]))
+	r.seats[1].send(r.presenceOf(r.seats[0]))
+}
+
+func (r *classicRoom) presenceOf(s *seat) message {
+	return message{T: "rival", Online: s.online(), Elsewhere: s.parked, AwayMs: r.awayMs(s)}
 }
 
 func (r *classicRoom) roomMessage(s *seat) message {

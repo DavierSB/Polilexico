@@ -21,6 +21,33 @@ func TestRecordsShowTheHistoricBest(t *testing.T) {
 	}
 }
 
+func TestRecordsCarryTheWord(t *testing.T) {
+	srv := newTestServer(t)
+	srv.signUp(t, "Ana", "CU")
+	ana := findPlayer(t, srv, "Ana", "CU")
+	recordGame(srv, placing{UserID: ana.ID, Score: 410, BestBingo: 104, BestBingoWord: "CABALLAJE", BestPlain: 66, BestPlainWord: "XI", Result: "win"})
+	got := fetchRecords(t, srv)
+	if got.Bingo.Word != "CABALLAJE" || got.Plain == nil || got.Plain.Value != 66 || got.Plain.Word != "XI" {
+		t.Fatalf("récords sin palabra: %+v %+v", got.Bingo, got.Plain)
+	}
+}
+
+func TestPlainRecordIsEmptyWithoutPlays(t *testing.T) {
+	srv := newTestServer(t)
+	srv.signUp(t, "Ana", "CU")
+	recordGame(srv, placing{UserID: findPlayer(t, srv, "Ana", "CU").ID, Score: 300, BestBingo: 80, Result: "win"})
+	if got := fetchRecords(t, srv); got.Plain != nil {
+		t.Fatalf("récord de jugada inventado: %+v", got.Plain)
+	}
+}
+
+func TestBestsSplitBingoAndPlain(t *testing.T) {
+	b := better(better(better(bests{}, 90, 7, "CABALLAJE"), 40, 3, "XI"), 30, 2, "OS")
+	if b.bingo != 90 || b.bingoWord != "CABALLAJE" || b.plain != 40 || b.plainWord != "XI" || b.play != 90 {
+		t.Fatalf("mejores jugadas mal separadas: %+v", b)
+	}
+}
+
 func findPlayer(t *testing.T, srv *testServer, name, country string) player {
 	p, err := srv.store.Find(context.Background(), name, country)
 	if err != nil {

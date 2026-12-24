@@ -21,17 +21,17 @@ type backupRow struct {
 	UpdatedAt string `json:"updated_at,omitempty"`
 }
 
-func (s *supabaseStore) Record(ctx context.Context, r result) error {
+func (s *supabaseStore) Record(ctx context.Context, r result) (int64, error) {
 	var games []gameRow
 	body := map[string]any{"mode": r.Mode, "settings": r.Settings, "started_at": r.StartedAt}
 	if err := s.call(ctx, request{method: "POST", path: "/rest/v1/games", body: body, prefer: "return=representation"}, &games); err != nil {
-		return err
+		return 0, err
 	}
 	rows := make([]playerRow, len(r.Players))
 	for i, p := range r.Players {
 		rows[i] = playerRow{placing: p, GameID: games[0].ID}
 	}
-	return s.call(ctx, request{method: "POST", path: "/rest/v1/game_players", body: rows}, nil)
+	return games[0].ID, s.call(ctx, request{method: "POST", path: "/rest/v1/game_players", body: rows}, nil)
 }
 
 func (s *supabaseStore) Stats(ctx context.Context, p player) ([]statsRow, error) {

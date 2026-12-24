@@ -29,9 +29,8 @@ func duplicateResult(r *duplicateRoom, final tableSummary) result {
 	totals, best := final.totals(), final.bests()
 	players := make([]placing, len(r.seats))
 	for i, s := range r.seats {
-		players[i] = placing{UserID: s.player.ID, Name: s.name, Score: totals[s.name],
-			Place: placeAmong(totals[s.name], totals), BestBingo: best[s.name].bingo, BestPlay: best[s.name].play,
-			Efficiency: efficiency(totals[s.name], totals[reservedName])}
+		players[i] = withBests(placing{UserID: s.player.ID, Name: s.name, Score: totals[s.name],
+			Place: placeAmong(totals[s.name], totals), Efficiency: efficiency(totals[s.name], totals[reservedName])}, best[s.name])
 	}
 	markWinners(players)
 	return result{Mode: modeDuplicate, StartedAt: r.started, Players: players,
@@ -53,7 +52,7 @@ func (t tableSummary) bests() map[string]bests {
 	for _, round := range t.Rounds {
 		for _, p := range round.Plays {
 			if p.Kind == "play" {
-				out[p.Name] = better(out[p.Name], p.Points, p.TileCount)
+				out[p.Name] = better(out[p.Name], p.Points, p.TileCount, p.Word)
 			}
 		}
 	}

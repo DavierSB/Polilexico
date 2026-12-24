@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-func TestJoiningDuringAGameIsRefused(t *testing.T) {
+func TestJoiningDuringAGameIsRefusedWithAnOldApp(t *testing.T) {
 	srv := newTestServer(t)
-	ana, beto, caro := srv.player(t, "Ana", "CU"), srv.player(t, "Beto", "ES"), srv.player(t, "Caro", "MX")
+	ana, beto, caro := srv.player(t, "Ana", "CU"), srv.oldPlayer(t, "Beto", "ES"), srv.player(t, "Caro", "MX")
 	ana.send(message{T: "create", Mode: modeClassic})
 	beto.send(message{T: "join", Code: ana.mySeeks(1)[0].ID})
 	beto.waitFor("state")
@@ -20,9 +20,9 @@ func TestJoiningDuringAGameIsRefused(t *testing.T) {
 	}
 }
 
-func TestPlayerInTwoGamesKeepsOnlyOne(t *testing.T) {
+func TestOldAppInTwoGamesKeepsOnlyOne(t *testing.T) {
 	srv := newTestServer(t)
-	ana, beto, caro := srv.player(t, "Ana", "CU"), srv.player(t, "Beto", "ES"), srv.player(t, "Caro", "MX")
+	ana, beto, caro := srv.player(t, "Ana", "CU"), srv.oldPlayer(t, "Beto", "ES"), srv.player(t, "Caro", "MX")
 	ana.send(message{T: "create", Mode: modeClassic})
 	beto.send(message{T: "join", Code: ana.mySeeks(1)[0].ID})
 	beto.waitFor("state")

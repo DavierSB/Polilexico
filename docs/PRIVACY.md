@@ -1,6 +1,6 @@
 # Política de privacidad de Poliléxico
 
-Última actualización: 4 de noviembre de 2026
+Última actualización: 22 de diciembre de 2026
 
 Poliléxico funciona sin conexión y sin cuentas. Solo quien decide jugar en línea crea una cuenta,
 y únicamente entonces se guardan algunos datos fuera del dispositivo.
@@ -19,19 +19,23 @@ y únicamente entonces se guardan algunos datos fuera del dispositivo.
 - **Chat.** Los mensajes entre jugadores solo se reenvían durante la partida; no se guardan.
 - **Dónde se guardan.** En un servidor de Render y una base de datos de Supabase, ambos en Estados
   Unidos. No se venden ni se comparten con terceros.
-- **Borrar la cuenta.** Se puede pedir el borrado de la cuenta y de todos sus datos en los issues
-  del repositorio.
+- **Borrar la cuenta.** Desde la app (Mi perfil → Borrar la cuenta) o en
+  [polilexico.com/borrar-cuenta](https://polilexico.com/borrar-cuenta/), sin necesidad de la app.
+  Se borran al momento el usuario, el país, la contraseña, el correo, la foto, las estadísticas en
+  línea y la copia de las estadísticas sin conexión. Las partidas pendientes cuentan como abandono.
+  Se conserva el nombre en las partidas ya jugadas y en las tablas de los torneos, que forman parte
+  del historial de los rivales, sin unirlo a ninguna cuenta.
 - **Sin anuncios ni rastreadores.** No hay publicidad ni herramientas de analítica de terceros.
 
 Si esta política cambia, la nueva versión se publicará en esta misma página.
 
-Contacto: [issues del repositorio](https://github.com/DavierSB/polilexico/issues).
+Contacto: [polilexico@gmail.com](mailto:polilexico@gmail.com) o WhatsApp al +53 55722267.
 
 ---
 
 # Poliléxico Privacy Policy
 
-Last updated: November 4, 2026
+Last updated: December 22, 2026
 
 Poliléxico works offline and without accounts. Only players who choose to play online create an
 account, and only then is some data stored outside the device.
@@ -50,10 +54,14 @@ account, and only then is some data stored outside the device.
 - **Chat.** Messages between players are only relayed during the game; they are not stored.
 - **Where.** On a Render server and a Supabase database, both in the United States. Data is not
   sold or shared with third parties.
-- **Deleting the account.** Deletion of the account and all its data can be requested through the
-  repository issues.
+- **Deleting the account.** From the app (Mi perfil → Borrar la cuenta) or at
+  [polilexico.com/borrar-cuenta](https://polilexico.com/borrar-cuenta/), without needing the app.
+  The username, country, password, email, photo, online statistics and the copy of the offline
+  statistics are deleted immediately. Pending games count as resigned. The name is kept in games
+  already played and in tournament tables, which are part of the opponents' history, without being
+  linked to any account.
 - **No ads or trackers.** There is no advertising or third-party analytics.
 
 If this policy changes, the new version will be published on this same page.
 
-Contact: [repository issues](https://github.com/DavierSB/polilexico/issues).
+Contact: [polilexico@gmail.com](mailto:polilexico@gmail.com) or WhatsApp at +53 55722267.

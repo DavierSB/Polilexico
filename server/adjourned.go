@@ -206,7 +206,7 @@ func (h *hub) adjournedItems(playerID string) []adjournedItem {
 
 func (h *hub) itemFor(a adjourned, playerID string) adjournedItem {
 	id, name, country := a.opponentOf(playerID)
-	item := adjournedItem{ID: a.ID, Opponent: name, Country: country, Online: h.online[id] != nil, Busy: !a.Untimed && h.seats[id] != nil,
+	item := adjournedItem{ID: a.ID, Opponent: name, Country: country, Online: h.online[id] != nil, Busy: !a.Untimed && h.seatedAway(id),
 		Duplicate: a.Mode == modeDuplicate, Untimed: a.Untimed, TourID: a.Tournament, TourName: a.TourName, Leg: a.Leg}
 	if a.correspondence() {
 		item.corresponding = a.viewFor(playerID)
@@ -261,4 +261,12 @@ func (h *hub) settle(a adjourned) {
 	}
 	a.Outcome = adjudicateSaved(h.store, a)
 	h.keepAdjourned(a)
+}
+
+func (h *hub) seatedAway(playerID string) bool {
+	r := h.seats[playerID]
+	if c := h.online[playerID]; c != nil && c.version >= multiProtocol {
+		return isDuplicate(r)
+	}
+	return r != nil
 }

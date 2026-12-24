@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strings"
 	"sync"
@@ -14,6 +15,8 @@ type holder struct {
 	Name    string `json:"name"`
 	Country string `json:"country"`
 	Value   int    `json:"value"`
+	Word    string `json:"word,omitempty"`
+	Game    int64  `json:"game,omitempty"`
 }
 
 type records struct {
@@ -21,6 +24,7 @@ type records struct {
 	Wins  *holder `json:"wins,omitempty"`
 	Bingo *holder `json:"bingo,omitempty"`
 	Score *holder `json:"score,omitempty"`
+	Plain *holder `json:"plain,omitempty"`
 }
 
 type recordCache struct {
@@ -52,32 +56,94 @@ func (c *recordCache) get(ctx context.Context, st store) (records, error) {
 type holderRow struct {
 	UserID string `json:"user_id"`
 	Value  int    `json:"value"`
+	Word   string `json:"word"`
+	GameID int64  `json:"game_id"`
 }
 
 type idRow struct {
 	ID string `json:"id"`
 }
 
+const (
+	mostGames = "/rest/v1/player_stats?select=user_id,value:games&mode=eq.classic&order=games.desc&limit=1"
+	mostWins  = "/rest/v1/player_stats?select=user_id,value:wins&mode=eq.classic&order=wins.desc&limit=1"
+	bestBingo = "/rest/v1/game_players?select=game_id,user_id,value:best_bingo,word:best_bingo_word,games!inner(mode)&games.mode=eq.classic&user_id=not.is.null&order=best_bingo.desc,game_id.asc&limit=1"
+	bestScore = "/rest/v1/game_players?select=game_id,user_id,value:score,games!inner(mode)&games.mode=eq.classic&user_id=not.is.null&order=score.desc,game_id.asc&limit=1"
+	bestPlain = "/rest/v1/game_players?select=game_id,user_id,value:best_plain,word:best_plain_word,games!inner(mode)&games.mode=eq.classic&user_id=not.is.null&order=best_plain.desc,game_id.asc&limit=1"
+)
+
 func (s *supabaseStore) Records(ctx context.Context) (records, error) {
-	skip, err := s.unrankedFilter(ctx)
+	rows, err := s.topRows(ctx, mostGames, mostWins, bestBingo, bestScore, bestPlain)
 	if err != nil {
 		return records{}, err
 	}
-	paths := []string{
-		"/rest/v1/player_stats?select=user_id,value:games&mode=eq.classic&order=games.desc&limit=1",
-		"/rest/v1/player_stats?select=user_id,value:wins&mode=eq.classic&order=wins.desc&limit=1",
-		"/rest/v1/game_players?select=user_id,value:best_bingo,games!inner(mode)&games.mode=eq.classic&user_id=not.is.null&order=best_bingo.desc,game_id.asc&limit=1",
-		"/rest/v1/game_players?select=user_id,value:score,games!inner(mode)&games.mode=eq.classic&user_id=not.is.null&order=score.desc,game_id.asc&limit=1",
-	}
-	found := make([]*holder, len(paths))
-	for i, path := range paths {
-		h, err := s.topHolder(ctx, path+skip)
-		if err != nil {
+	found := make([]*holder, len(rows))
+	for i, row := range rows {
+		if found[i], err = s.holderOf(ctx, row); err != nil {
 			return records{}, err
 		}
-		found[i] = h
 	}
-	return records{Games: found[0], Wins: found[1], Bingo: found[2], Score: found[3]}, nil
+	return s.withReplays(ctx, records{Games: found[0], Wins: found[1], Bingo: found[2], Score: found[3], Plain: found[4]}), nil
+}
+
+func (s *supabaseStore) RecordGames(ctx context.Context) ([]int64, error) {
+	rows, err := s.topRows(ctx, bestBingo, bestScore, bestPlain)
+	return gamesIn(rows), err
+}
+
+func (s *supabaseStore) withReplays(ctx context.Context, r records) records {
+	saved, err := s.savedReplays(ctx, r.gameIDs())
+	if err != nil {
+		log.Printf("partidas récord: %v", err)
+	}
+	return r.onlySaved(func(id int64) bool { return saved[id] })
+}
+
+func (r records) gameIDs() []int64 {
+	var ids []int64
+	for _, h := range []*holder{r.Bingo, r.Score, r.Plain} {
+		if h != nil && h.Game != 0 {
+			ids = append(ids, h.Game)
+		}
+	}
+	return ids
+}
+
+func (r records) onlySaved(saved func(int64) bool) records {
+	for _, h := range []*holder{r.Bingo, r.Score, r.Plain} {
+		if h != nil && !saved(h.Game) {
+			h.Game = 0
+		}
+	}
+	return r
+}
+
+func gamesIn(rows []holderRow) []int64 {
+	var ids []int64
+	for _, r := range rows {
+		if r.Value > 0 {
+			ids = append(ids, r.GameID)
+		}
+	}
+	return ids
+}
+
+func (s *supabaseStore) topRows(ctx context.Context, paths ...string) ([]holderRow, error) {
+	skip, err := s.unrankedFilter(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tops := make([]holderRow, len(paths))
+	for i, path := range paths {
+		var rows []holderRow
+		if err := s.call(ctx, request{method: "GET", path: path + skip}, &rows); err != nil {
+			return nil, err
+		}
+		if len(rows) > 0 {
+			tops[i] = rows[0]
+		}
+	}
+	return tops, nil
 }
 
 func (s *supabaseStore) unrankedFilter(ctx context.Context) (string, error) {
@@ -92,23 +158,35 @@ func (s *supabaseStore) unrankedFilter(ctx context.Context) (string, error) {
 	return "&user_id=not.in.(" + strings.Join(ids, ",") + ")", nil
 }
 
-func (s *supabaseStore) topHolder(ctx context.Context, path string) (*holder, error) {
-	var rows []holderRow
-	if err := s.call(ctx, request{method: "GET", path: path}, &rows); err != nil || len(rows) == 0 || rows[0].Value <= 0 {
-		return nil, err
+func (s *supabaseStore) holderOf(ctx context.Context, row holderRow) (*holder, error) {
+	if row.Value <= 0 {
+		return nil, nil
 	}
-	prof, err := s.profileByID(ctx, rows[0].UserID)
+	prof, err := s.profileByID(ctx, row.UserID)
 	if err != nil {
 		return nil, err
 	}
-	return &holder{Name: prof.Username, Country: prof.Country, Value: rows[0].Value}, nil
+	return &holder{Name: prof.Username, Country: prof.Country, Value: row.Value, Word: row.Word, Game: row.GameID}, nil
 }
 
 func (s *memoryStore) Records(context.Context) (records, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	games, wins := map[string]int{}, map[string]int{}
-	var bingo, score holderRow
+	games, wins := s.classicCounts()
+	bingo, score, plain := s.classicTops()
+	found := records{Games: s.holderOf(most(games)), Wins: s.holderOf(most(wins)), Bingo: s.holderOf(bingo), Score: s.holderOf(score), Plain: s.holderOf(plain)}
+	return found.onlySaved(func(id int64) bool { return s.replays[id] != nil }), nil
+}
+
+func (s *memoryStore) RecordGames(context.Context) ([]int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	bingo, score, plain := s.classicTops()
+	return gamesIn([]holderRow{bingo, score, plain}), nil
+}
+
+func (s *memoryStore) classicCounts() (games, wins map[string]int) {
+	games, wins = map[string]int{}, map[string]int{}
 	for _, r := range s.results {
 		if r.Mode != modeClassic {
 			continue
@@ -118,11 +196,24 @@ func (s *memoryStore) Records(context.Context) (records, error) {
 			if p.Result == "win" {
 				wins[p.UserID]++
 			}
-			bingo = higher(bingo, holderRow{p.UserID, p.BestBingo})
-			score = higher(score, holderRow{p.UserID, p.Score})
 		}
 	}
-	return records{Games: s.holderOf(most(games)), Wins: s.holderOf(most(wins)), Bingo: s.holderOf(bingo), Score: s.holderOf(score)}, nil
+	return games, wins
+}
+
+func (s *memoryStore) classicTops() (bingo, score, plain holderRow) {
+	for i, r := range s.results {
+		if r.Mode != modeClassic {
+			continue
+		}
+		id := int64(i + 1)
+		for _, p := range r.Players {
+			bingo = higher(bingo, holderRow{p.UserID, p.BestBingo, p.BestBingoWord, id})
+			score = higher(score, holderRow{UserID: p.UserID, Value: p.Score, GameID: id})
+			plain = higher(plain, holderRow{p.UserID, p.BestPlain, p.BestPlainWord, id})
+		}
+	}
+	return bingo, score, plain
 }
 
 func higher(best, row holderRow) holderRow {
@@ -135,7 +226,7 @@ func higher(best, row holderRow) holderRow {
 func most(counts map[string]int) holderRow {
 	var best holderRow
 	for id, n := range counts {
-		best = higher(best, holderRow{id, n})
+		best = higher(best, holderRow{UserID: id, Value: n})
 	}
 	return best
 }
@@ -145,5 +236,5 @@ func (s *memoryStore) holderOf(row holderRow) *holder {
 	if u == nil || row.Value <= 0 {
 		return nil
 	}
-	return &holder{Name: u.Name, Country: u.Country, Value: row.Value}
+	return &holder{Name: u.Name, Country: u.Country, Value: row.Value, Word: row.Word, Game: row.GameID}
 }

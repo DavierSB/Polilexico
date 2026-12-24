@@ -136,3 +136,16 @@ left join public.player_stats s on s.user_id = pr.id
 where not pr.unranked
 group by pr.id, pr.username, pr.country;
 grant select on public.player_ranking to service_role;
+
+alter table public.game_players
+  add column if not exists best_bingo_word text not null default '',
+  add column if not exists best_plain int not null default 0,
+  add column if not exists best_plain_word text not null default '';
+
+create table if not exists public.record_games (
+  game_id bigint primary key references public.games on delete cascade,
+  data text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.record_games enable row level security;
+grant all on public.record_games to service_role;

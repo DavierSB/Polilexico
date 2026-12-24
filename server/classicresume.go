@@ -66,12 +66,59 @@ func (h *hub) resume(c *client, id string) {
 	switch {
 	case target == nil && !a.Untimed:
 		c.send(notice("error", "Tu rival no está conectado."))
-	case h.busy(rivalID):
+	case h.rivalBlocked(rivalID, target, a):
 		c.send(notice("error", rivalName+" está jugando otra partida."))
-	case h.playing(c):
+	case h.blocked(c, a.Mode == modeDuplicate):
 		c.send(notice("error", "Termina tu partida antes de retomar otra."))
+	case asksToResume(c, target, a):
+		h.askResume(c, target, a)
 	default:
 		h.openResumed(a, c, target)
+	}
+}
+
+func (h *hub) rivalBlocked(rivalID string, target *client, a adjourned) bool {
+	if target == nil || target.version < multiProtocol {
+		return h.busy(rivalID)
+	}
+	return h.blocked(target, a.Mode == modeDuplicate)
+}
+
+func asksToResume(c, target *client, a adjourned) bool {
+	return a.Mode == modeClassic && target != nil && c.version >= multiProtocol && target.version >= multiProtocol
+}
+
+func (h *hub) askResume(c, target *client, a adjourned) {
+	h.mu.Lock()
+	h.resumeAsks[a.ID] = c.player.ID
+	h.mu.Unlock()
+	target.send(message{T: "resumeAsk", Code: a.ID, Name: c.player.Name, Country: c.player.Country})
+}
+
+func (h *hub) takeResumeAsk(id string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	asker := h.resumeAsks[id]
+	delete(h.resumeAsks, id)
+	return asker
+}
+
+func (h *hub) answerResume(c *client, m message) {
+	a, ok := h.findAdjourned(m.Code, c.player.ID)
+	asker := h.takeResumeAsk(m.Code)
+	if !ok || asker == "" || asker == c.player.ID {
+		return
+	}
+	from := h.clientOf(asker)
+	switch {
+	case from == nil:
+		c.send(notice("rejected", "Tu rival ya no está conectado."))
+	case !m.Accept:
+		from.send(message{T: "resumeReply", Code: m.Code, Name: c.player.Name, Country: c.player.Country})
+	case h.blocked(c, false) || h.blocked(from, false):
+		c.send(notice("rejected", "No se pudo retomar la partida."))
+	default:
+		h.openResumed(a, from, c)
 	}
 }
 

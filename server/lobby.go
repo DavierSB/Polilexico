@@ -92,19 +92,20 @@ func (h *hub) changed() {
 }
 
 func (h *hub) broadcastLobby() {
-	listings, people, games := h.visibleListings(), h.people(), h.liveGames()
+	live := h.liveSeats()
+	listings, people, games := h.visibleListings(), h.people(live), h.liveGames()
 	for _, c := range h.onlineClients() {
-		m := lobbyMessage(listings, people, c.player)
-		m.Games = games
-		m.Adjourned = h.adjournedItems(c.player.ID)
-		c.send(m)
+		c.send(h.lobbyWith(c.player, lobbyMessage(listings, people, c.player), games, live))
 	}
 }
 
 func (h *hub) lobbyFor(p player) message {
-	m := lobbyMessage(h.visibleListings(), h.people(), p)
-	m.Games = h.liveGames()
-	m.Adjourned = h.adjournedItems(p.ID)
+	live := h.liveSeats()
+	return h.lobbyWith(p, lobbyMessage(h.visibleListings(), h.people(live), p), h.liveGames(), live)
+}
+
+func (h *hub) lobbyWith(p player, m message, games []liveGame, live map[string][]liveSeat) message {
+	m.Games, m.Adjourned, m.LiveSeats = games, h.adjournedItems(p.ID), live[p.ID]
 	return m
 }
 
@@ -140,12 +141,13 @@ func (h *hub) visibleListings() []listing {
 	return out
 }
 
-func (h *hub) people() []person {
+func (h *hub) people(live map[string][]liveSeat) []person {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	out := make([]person, 0, len(h.online))
 	for id, c := range h.online {
-		out = append(out, person{Name: c.player.Name, Country: c.player.Country, Playing: h.seats[id] != nil && !isCorrespondence(h.seats[id])})
+		playing := pending(live[id]) || (h.seats[id] != nil && !isCorrespondence(h.seats[id]))
+		out = append(out, person{Name: c.player.Name, Country: c.player.Country, Playing: playing})
 	}
 	sort.Slice(out, func(i, j int) bool { return nameKey(out[i].Name) < nameKey(out[j].Name) })
 	return out
@@ -205,4 +207,13 @@ func others(people []person, p player) []person {
 		}
 	}
 	return out
+}
+
+func pending(seats []liveSeat) bool {
+	for _, s := range seats {
+		if s.Result == "" {
+			return true
+		}
+	}
+	return false
 }
