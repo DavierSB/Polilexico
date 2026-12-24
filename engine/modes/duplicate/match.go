@@ -115,6 +115,7 @@ func (m *Match) Close() {
 		return
 	}
 	m.closed = true
+	m.game.stopFeed()
 	m.afterChange()
 	m.notifier.Close()
 }

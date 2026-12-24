@@ -57,6 +57,7 @@ type TablePlay struct {
 	TileCount int
 	Points    int
 	Total     int
+	Word      string `json:",omitempty"`
 }
 
 func NewTable(players string, turnMs int64, maxRounds int, live bool, l events.Listener) (*Table, error) {
@@ -212,7 +213,7 @@ func (t *Table) scored(player string, play core.Play) *TablePlay {
 		points = play.Score
 	}
 	t.totals[player] += points
-	return &TablePlay{Name: player, Kind: play.Kind, Coords: play.Coords, Tiles: play.Tiles, TileCount: play.TileCount, Points: points, Total: t.totals[player]}
+	return &TablePlay{Name: player, Kind: play.Kind, Coords: play.Coords, Tiles: play.Tiles, TileCount: play.TileCount, Points: points, Total: t.totals[player], Word: firstWord(play.Words)}
 }
 
 func (d *Game) currentRack() string {
@@ -241,4 +242,11 @@ func (d *Game) closeWith(play core.Play) (*Turn, error) {
 		return nil, errNoTurn
 	}
 	return d.closeTurn(play, play.Score)
+}
+
+func firstWord(words []string) string {
+	if len(words) == 0 {
+		return ""
+	}
+	return words[0]
 }

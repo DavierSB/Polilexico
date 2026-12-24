@@ -2,6 +2,7 @@ package core
 
 import (
 	"github.com/domino14/macondo/board"
+	"github.com/domino14/macondo/game"
 	"github.com/domino14/macondo/move"
 	"github.com/domino14/word-golib/tilemapping"
 )
@@ -17,6 +18,10 @@ func MainWord(b *board.GameBoard, m *move.Move) []tilemapping.MachineLetter {
 		row, col = next(row, col, vertical)
 	}
 	return word
+}
+
+func MainWordText(g *game.Game, m *move.Move) string {
+	return tilemapping.MachineWord(MainWord(g.Board(), m)).UserVisible(g.Alphabet())
 }
 
 func next(row, col int, vertical bool) (int, int) {

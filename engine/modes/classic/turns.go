@@ -137,6 +137,7 @@ func (c *Game) apply(m *move.Move, play core.Play, candidates []core.Candidate) 
 	if err := c.g.PlayMove(m, true, 0); err != nil {
 		return nil, err
 	}
+	play = c.withWords(play)
 	if err := c.settleFinalPass(); err != nil {
 		return nil, err
 	}
@@ -151,6 +152,13 @@ func (c *Game) apply(m *move.Move, play core.Play, candidates []core.Candidate) 
 
 func (c *Game) candidates() []core.Candidate {
 	return core.Candidates(c.bot.GenerateMoves(reviewCandidates))
+}
+
+func (c *Game) withWords(p core.Play) core.Play {
+	if p.Kind == core.KindPlay && len(p.Words) == 0 {
+		p.Words, _ = core.LastWords(c.g)
+	}
+	return p
 }
 
 func (c *Game) newMove(p core.Play, byHuman bool) *Move {

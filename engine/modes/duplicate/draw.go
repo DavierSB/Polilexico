@@ -44,6 +44,9 @@ func (d *Game) DrawRack() (*Draw, error) {
 		return &Draw{Rack: d.rack}, nil
 	}
 	d.turn++
+	if d.poli() {
+		return d.drawPosition()
+	}
 	return d.draw(), nil
 }
 

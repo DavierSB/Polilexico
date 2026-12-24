@@ -72,7 +72,7 @@ func (d *Game) Result() *Result {
 }
 
 func (d *Game) over() bool {
-	return d.ended || d.g.Playing() == pb.PlayState_GAME_OVER || d.roundsDone()
+	return d.ended || d.roundsDone() || !d.poli() && d.g.Playing() == pb.PlayState_GAME_OVER
 }
 
 func (d *Game) roundsDone() bool {

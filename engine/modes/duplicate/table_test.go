@@ -21,6 +21,17 @@ func TestTableScoresEveryPlayerAgainstTheMaster(t *testing.T) {
 	}
 }
 
+func TestTableKeepsTheWordOfEachPlay(t *testing.T) {
+	table, clock := newTestTable(t, true)
+	if _, err := table.Propose("Ana", masterInput(table.game)); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(time.Minute)
+	if word := table.rounds[0].Plays[1].Word; len([]rune(word)) < 2 {
+		t.Fatalf("jugada sin palabra: %q", word)
+	}
+}
+
 func TestTableWaitsUntilEveryoneIsReady(t *testing.T) {
 	table, clock := newTestTable(t, true)
 	clock.Advance(time.Minute)

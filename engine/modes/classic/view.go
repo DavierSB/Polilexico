@@ -4,6 +4,8 @@ import (
 	"lexico/engine/internal/core"
 )
 
+const noViewer = -1
+
 func (m *Match) ViewFor(first bool) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -18,6 +20,16 @@ func (m *Match) SpectatorView() (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	game, err := m.game.openView()
+	if err != nil {
+		return "", err
+	}
+	return core.JSON(m.saved(game))
+}
+
+func (m *Match) BlindView() (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	game, err := m.game.blindView()
 	if err != nil {
 		return "", err
 	}
@@ -41,6 +53,34 @@ func (m *Match) concede(first, resigned bool) {
 	m.chargeTime()
 	m.game.forfeit(first, resigned)
 	m.afterChange()
+}
+
+func (c *Game) blindView() (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.over() {
+		return c.fullSave()
+	}
+	history, err := core.RedactedHistoryJSON(c.g, noViewer)
+	if err != nil {
+		return "", err
+	}
+	s := c.withoutRecord(c.saved(history))
+	s.Moves = withoutExchanged(s.Moves)
+	return core.JSON(s)
+}
+
+func withoutExchanged(moves []*Move) []*Move {
+	out := make([]*Move, len(moves))
+	for i, m := range moves {
+		out[i] = m
+		if m.Kind == core.KindExchange {
+			hidden := *m
+			hidden.Tiles = ""
+			out[i] = &hidden
+		}
+	}
+	return out
 }
 
 func (c *Game) viewFor(first bool) (string, error) {

@@ -58,7 +58,10 @@ func (d *Game) finishIfOver() {
 
 func (d *Game) finish() {
 	d.log.FinalMaster, d.log.FinalHuman, d.log.FinalHits = d.masterTotal, d.humanTotal, d.hits
-	d.recordPath = core.WriteRecord("duplicate", d.log, d.g)
+	d.stopFeed()
+	if !d.noRecord {
+		d.recordPath = core.WriteRecord("duplicate", d.log, d.g)
+	}
 }
 
 func (d *Game) topPlays() []*move.Move {

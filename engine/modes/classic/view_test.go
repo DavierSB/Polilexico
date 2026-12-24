@@ -205,3 +205,34 @@ func TestSpectatorAtTheEndGetsTheRecord(t *testing.T) {
 		t.Fatalf("el registro trae %d turnos, quería %d", got, want)
 	}
 }
+
+func TestBlindViewHidesEveryRack(t *testing.T) {
+	m := viewMatch(t)
+	h := historyOf(t, m.BlindView)
+	for i, rack := range h.LastKnownRacks {
+		if rack != "" {
+			t.Fatalf("se ve el atril %d: %q", i, rack)
+		}
+	}
+	for _, evt := range h.Events {
+		if evt.Type == pb.GameEvent_TILE_PLACEMENT_MOVE && tileCount(t, m, evt.Rack) != int(evt.NumTilesFromRack) {
+			t.Fatalf("una jugada delata el atril: %q", evt.Rack)
+		}
+	}
+}
+
+func TestBlindViewShowsTheBoard(t *testing.T) {
+	m := viewMatch(t)
+	text, err := m.BlindView()
+	if err != nil {
+		t.Fatal(err)
+	}
+	watched, err := LoadWatch(text, true, newTestListener())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(watched.Close)
+	if watched.game.Board() != m.game.Board() || watched.game.MoveCount() != m.game.MoveCount() || watched.game.MoveAt(1).Tiles != "" {
+		t.Fatal("la vista a ciegas no reproduce la partida")
+	}
+}

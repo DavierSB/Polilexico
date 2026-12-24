@@ -85,11 +85,13 @@ func (d *Game) parse(input string) (core.Play, int, error) {
 		return core.Play{}, 0, err
 	}
 	play := core.PlayOf(m)
+	play.Words = []string{core.MainWordText(d.g, m)}
 	return play, play.Score, nil
 }
 
 func (d *Game) closeTurn(human core.Play, assumed int) (*Turn, error) {
 	master := d.plays[0]
+	d.keepRound()
 	if err := d.g.PlayMove(master, true, 0); err != nil {
 		return nil, err
 	}

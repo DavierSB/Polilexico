@@ -36,6 +36,9 @@ type Game struct {
 	revealAtEnd                   bool
 	maxRounds                     int
 	recordPath                    string
+	noRecord                      bool
+	feed                          *feed
+	rounds                        []poliRound
 }
 
 func Start() (*Game, error) {
