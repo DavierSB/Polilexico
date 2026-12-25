@@ -115,3 +115,30 @@ func TestTournamentEndsAdjudicatingByScore(t *testing.T) {
 		t.Fatal("las de prueba no admiten inscripciones")
 	}
 }
+
+func TestPlayerJoinsAtMostThreeUnfinishedTournaments(t *testing.T) {
+	srv := newTestServer(t)
+	srv.hub.loadTournaments(context.Background())
+	p, _ := srv.store.Find(context.Background(), srv.signUp(t, "Ana", "CU").Name, "CU")
+	tb := srv.hub.tours
+	mine := []entrant{{ID: p.ID, Name: p.Name}}
+	for _, id := range []string{"m1", "m2"} {
+		tb.list = append(tb.list, &tournament{ID: id, Started: 1, Closed: 2, Entrants: mine})
+	}
+	tb.list = append(tb.list, &tournament{ID: "old", Ended: 3, Entrants: mine}, &tournament{ID: "test", Test: true, Entrants: mine})
+	third := tb.open().ID
+	if err := srv.hub.joinTour(third, p); err != nil {
+		t.Fatal(err)
+	}
+	tb.list = append(tb.list, &tournament{ID: "fourth"})
+	if err := srv.hub.joinTour("fourth", p); err != errTourLimit {
+		t.Fatalf("%v", err)
+	}
+	if err := srv.hub.joinTour(third, p); err != nil {
+		t.Fatalf("ya inscrito: %v", err)
+	}
+	tb.find("m1").Ended = 3
+	if err := srv.hub.joinTour("fourth", p); err != nil {
+		t.Fatalf("con una plaza libre: %v", err)
+	}
+}

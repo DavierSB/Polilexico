@@ -8,6 +8,7 @@ import (
 const (
 	tourMin           = 4
 	tourMax           = 8
+	tourLimit         = 3
 	tourLength        = 14 * 24 * time.Hour
 	tourWarnBefore    = 24 * time.Hour
 	legOut            = 1
@@ -15,6 +16,7 @@ const (
 	reasonAdjudicated = "adjudicated"
 	errTesting        = userError("Estamos haciendo pruebas.")
 	errTourClosed     = userError("Las inscripciones de ese torneo están cerradas.")
+	errTourLimit      = userError("Demasiados torneos")
 	errTourMissing    = userError("Ese torneo ya no existe.")
 	errTourStarted    = userError("El torneo ya empezó: no puedes salir.")
 	errToursOff       = userError("Los torneos aún no están disponibles.")
@@ -32,6 +34,8 @@ type tournament struct {
 	Champion string     `json:"champion,omitempty"`
 	Entrants []entrant  `json:"entrants"`
 	Games    []tourGame `json:"games"`
+	LastGame int        `json:"lastGame,omitempty"`
+	Removed  []string   `json:"removed,omitempty"`
 }
 
 type entrant struct {

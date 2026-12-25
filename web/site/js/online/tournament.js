@@ -104,9 +104,8 @@ async function act(ui, action) {
   draw(ui);
   try {
     await tourAction(action, ui.id);
-    ui.error = null;
   } catch (e) {
-    ui.error = e.message;
+    notice(e.message);
   }
   ui.busy = false;
   load(ui);

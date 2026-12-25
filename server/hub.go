@@ -136,6 +136,7 @@ func (h *hub) hello(ctx context.Context, c *client, m message) {
 	}
 	h.backToLive(p.ID)
 	c.send(h.lobbyFor(p))
+	h.tellRemovals(p.ID)
 }
 
 func (h *hub) create(c *client, m message, invitee *player) {

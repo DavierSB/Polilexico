@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"strconv"
 	"time"
 
 	"lexico/engine/modes/classic"
@@ -22,6 +21,8 @@ func (h *hub) joinTour(id string, p player) error {
 		return errTourClosed
 	case t.entrant(p.ID) != nil:
 		return nil
+	case tb.joinedBy(p.ID) >= tourLimit:
+		return errTourLimit
 	}
 	h.enter(t, entrant{ID: p.ID, Name: p.Name, Country: p.Country}, time.Now())
 	tb.save(t)
@@ -35,7 +36,7 @@ func (h *hub) enter(t *tournament, e entrant, now time.Time) {
 	}
 	t.Entrants = append(t.Entrants, e)
 	h.tellTour(t, e.ID, "joined", e.Name+" entró en "+t.Name+".")
-	if len(t.Entrants) == tourMin {
+	if len(t.Entrants) == tourMin && t.Started == 0 {
 		t.Started = now.UnixMilli()
 		h.tellTour(t, "", "started", "Empezó el torneo "+t.Name+".")
 	}
@@ -65,7 +66,7 @@ func newTourGame(t *tournament, first, second entrant, leg int) (adjourned, erro
 	if err != nil {
 		return adjourned{}, err
 	}
-	a := adjourned{ID: t.ID + "-" + strconv.Itoa(len(t.Games)+1), Mode: modeClassic, PlayerA: first.ID, PlayerB: second.ID,
+	a := adjourned{ID: t.nextGameID(), Mode: modeClassic, PlayerA: first.ID, PlayerB: second.ID,
 		NameA: first.Name, NameB: second.Name, CountryA: first.Country, CountryB: second.Country, Untimed: true,
 		DeadlineMs: defaultDeadline.Milliseconds(), TurnAt: nowText(), CreatedAt: nowText(), Tournament: t.ID, TourName: t.Name, Leg: leg}
 	a.refresh(m, save)
@@ -73,28 +74,36 @@ func newTourGame(t *tournament, first, second entrant, leg int) (adjourned, erro
 }
 
 func (h *hub) leaveTour(id string, p player) error {
+	dropped, err := h.quitTour(id, p)
+	h.dropTourGames(dropped)
+	return err
+}
+
+func (h *hub) quitTour(id string, p player) ([]string, error) {
 	tb := h.tours
 	tb.mu.Lock()
 	defer tb.mu.Unlock()
 	t := tb.find(id)
 	switch {
 	case t == nil:
-		return errTourMissing
+		return nil, errTourMissing
 	case t.entrant(p.ID) == nil:
-		return nil
+		return nil, nil
 	case t.Started != 0:
-		return errTourStarted
+		return nil, errTourStarted
 	}
-	h.withdraw(t, p.ID)
+	dropped := h.withdraw(t, p.ID)
 	tb.save(t)
-	return nil
+	return dropped, nil
 }
 
-func (h *hub) withdraw(t *tournament, playerID string) {
+func (h *hub) withdraw(t *tournament, playerID string) []string {
+	var dropped []string
 	kept := t.Games[:0]
 	for _, g := range t.Games {
+		t.LastGame = max(t.LastGame, gameNumber(g.ID))
 		if g.has(playerID) {
-			h.dropTourGame(g.ID)
+			dropped = append(dropped, g.ID)
 			continue
 		}
 		kept = append(kept, g)
@@ -107,7 +116,16 @@ func (h *hub) withdraw(t *tournament, playerID string) {
 		}
 	}
 	t.Entrants = entrants
-	h.refreshTour(t)
+	return dropped
+}
+
+func (h *hub) dropTourGames(ids []string) {
+	for _, id := range ids {
+		h.dropTourGame(id)
+	}
+	if len(ids) > 0 {
+		h.changed()
+	}
 }
 
 func (h *hub) dropTourGame(id string) {

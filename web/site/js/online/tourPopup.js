@@ -74,6 +74,7 @@ function noticeItem(e) {
 
 function noticeTitle(e) {
   if (e.kind === "started") return `Empezó el torneo ${e.name}`;
+  if (e.kind === "removed") return `Fuera de ${e.name}`;
   if (e.kind === "ending") return `${e.name} termina pronto`;
   return `${e.name} terminó`;
 }

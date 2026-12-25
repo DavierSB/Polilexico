@@ -58,6 +58,7 @@ func tourRoutes(mux *http.ServeMux, h *hub, st store) {
 	mux.HandleFunc("POST /tournament/join", authed(st, tourAction(h.joinTour)))
 	mux.HandleFunc("POST /tournament/leave", authed(st, tourAction(h.leaveTour)))
 	mux.HandleFunc("POST /tournament/test", testTour(h, st))
+	mux.HandleFunc("POST /admin/tournament/remove", adminRemoveFromTour(h, st))
 	mux.HandleFunc("GET /ranking", ranking(st))
 }
 
