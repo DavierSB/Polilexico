@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 
-const WIDE = "(min-width: 900px) and (min-aspect-ratio: 1/1)";
+export const WIDE = "(min-width: 900px) and (min-aspect-ratio: 1/1)";
 const TOUCH = "(pointer: coarse)";
 const STEP = 0.9;
 const kept = new Map();

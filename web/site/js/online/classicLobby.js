@@ -11,13 +11,16 @@ import { onlineGames, smallGameCard, tickLiveChips } from "./gameCards.js";
 import { watchTours, highlighted, pointsText, myPlayed, TOUR_MAX } from "./tours.js";
 import { isCorrespondence, verdictFor, deadlineLabel, DEFAULT_DEADLINE } from "./correspondence.js";
 import { roomRoute, watchGame, resumeWith, reopen, challenge } from "./lobby.js";
-import { scrollRow } from "../scrollRow.js";
+import { scrollRow, WIDE } from "../scrollRow.js";
+import { deskRows, offerTile, watchTile } from "./deskLobby.js";
 
 const OFFERS_SHOWN = 2;
 const OTHERS_SHOWN = 3;
 const MIN_SCALE = 0.6;
 const TICK_MS = 1000;
 const REDRAW_MS = 60_000;
+const DESK_TOURS = 2;
+const wide = matchMedia(WIDE);
 const peopleSeed = (Math.random() * 2 ** 31) | 0;
 
 export function classicLobby(duplicate, toLocal) {
@@ -30,9 +33,10 @@ export function classicLobby(duplicate, toLocal) {
   const stopTours = watchTours((r) => ((ui.tours = (r.list ?? []).filter((t) => t.state !== "ended")), redraw()));
   const fit = new ResizeObserver(() => fitSections(ui));
   fit.observe(ui.sections.parentElement);
+  wide.addEventListener("change", redraw);
   const ticker = setInterval(() => tickLiveChips(ui.sections), TICK_MS);
   const slow = setInterval(redraw, REDRAW_MS);
-  return { el, destroy: () => (stop(), stopTours(), fit.disconnect(), clearInterval(ticker), clearInterval(slow), online.release()) };
+  return { el, destroy: () => (stop(), stopTours(), fit.disconnect(), wide.removeEventListener("change", redraw), clearInterval(ticker), clearInterval(slow), online.release()) };
 }
 
 function noProfileCard() {
@@ -54,10 +58,8 @@ function draw(c, ui) {
   const games = onlineGames(c.lobby);
   const others = othersGames(c);
   const people = shuffledPeople(othersPeople(c));
-  const quiet = !offers.length && !games.length && !others.length;
-  const play = [lobbyStatus(c, inRoom, room), offersSection(c, offers), gamesSection(games), othersSection(c, others)].filter(present);
-  const meet = [peopleSection(people, quiet, ui.toLocal), toursSection(ui.tours)];
-  replace(ui.sections, lobbyColumns(play, meet));
+  const found = { status: lobbyStatus(c, inRoom, room), offers, games, others, people };
+  replace(ui.sections, wide.matches ? deskSections(c, ui, found) : stackedSections(c, ui, found));
   replace(ui.bottom, ui.duplicate
     ? h("button.btn.block", { onclick: () => go("crear-duplicada") }, "Crear duplicada")
     : randomRivalButton(people));
@@ -65,13 +67,38 @@ function draw(c, ui) {
   fitSections(ui);
 }
 
-function lobbyColumns(play, meet) {
-  const [left, right] = play.length ? [play, meet] : [meet.slice(0, 1), meet.slice(1)];
-  return [h("div.lobby-col", {}, left), h("div.lobby-col", {}, right)];
+function stackedSections(c, ui, { status, offers, games, others, people }) {
+  const quiet = !offers.length && !games.length && !others.length;
+  return [status, offersSection(c, offers), gamesSection(games), othersSection(c, others), peopleSection(people, quiet, ui.toLocal), toursSection(ui.tours)];
 }
 
-function present(block) {
-  return [block].flat(Infinity).some(Boolean);
+function deskSections(c, ui, { status, offers, games, others, people }) {
+  return deskRows({
+    status,
+    games: deskGames(c, offers, games, others),
+    people: peopleSection(people, true, ui.toLocal),
+    tours: [toursHead(ui.tours), ui.tours.slice(0, DESK_TOURS).map(compactTour)],
+  });
+}
+
+function deskGames(c, offers, games, others) {
+  const tiles = [
+    ...offers.map((s) => offerTile(s, offerDetail(s), offerButton(c, s))),
+    ...games.map((g) => smallGameCard(g, () => openOngoing(g))),
+    ...others.map((g) => watchTile(g, () => watchGame(c, g.id))),
+  ];
+  return tiles.length ? [deskGamesHead(games, others), scrollRow(h("div.lobby-row", {}, tiles), "games")] : null;
+}
+
+function deskGamesHead(games, others) {
+  const total = games.length + others.length;
+  if (!total) return sectionHead("Ofertas de partidas");
+  const title = `Partidas en curso (${total})`;
+  return games.length ? myGamesHead(title, games) : sectionHead(title);
+}
+
+function myGamesHead(title, games) {
+  return moreHead(title, games.filter((g) => g.myTurn).length, "Ver todas", () => go("partidas"));
 }
 
 function fitSections(ui) {
@@ -111,12 +138,17 @@ function offerRow(c, s) {
   const sent = s.mine && !dup;
   const name = sent ? s.to : s.host;
   const country = sent ? "" : s.country;
-  const detail = dup ? `Duplicada · ${seekDetail(s)}` : seekDetail(s);
-  const button = s.mine
-    ? h("button.btn.outlined.offer-btn", { onclick: () => c.roomAction("cancel", s.id) }, "Cancelar")
-    : h("button.btn.offer-btn", { onclick: () => c.accept(s) }, dup ? "Jugar" : "Aceptar");
   return h("div.offer-row", {}, photoAvatar(name, country, 40),
-    h("div.grow.offer-text", {}, nameFlag(name, country), h("span.body-small.muted.two-lines", {}, detail)), button);
+    h("div.grow.offer-text", {}, nameFlag(name, country), h("span.body-small.muted.two-lines", {}, offerDetail(s))), offerButton(c, s));
+}
+
+function offerDetail(s) {
+  return s.mode === "duplicate" ? `Duplicada · ${seekDetail(s)}` : seekDetail(s);
+}
+
+function offerButton(c, s) {
+  if (s.mine) return h("button.btn.outlined.offer-btn", { onclick: () => c.roomAction("cancel", s.id) }, "Cancelar");
+  return h("button.btn.offer-btn", { onclick: () => c.accept(s) }, s.mode === "duplicate" ? "Jugar" : "Aceptar");
 }
 
 function seekDetail(s) {
@@ -135,9 +167,8 @@ function classicTime(s) {
 
 function gamesSection(games) {
   if (!games.length) return null;
-  const mine = games.filter((g) => g.myTurn).length;
   return [
-    moreHead(`Tus partidas (${games.length})`, mine, "Ver todas", () => go("partidas")),
+    myGamesHead(`Tus partidas (${games.length})`, games),
     scrollRow(h("div.lobby-row", {}, games.map((g) => smallGameCard(g, () => openOngoing(g)))), "games"),
   ];
 }
@@ -226,9 +257,13 @@ function nobodyCard(toLocal) {
 
 function toursSection(tours) {
   return [
-    moreHead(`Torneos (${tours.length})`, null, "Ver todos", () => go("torneos")),
+    toursHead(tours),
     tours.length ? scrollRow(h("div.lobby-row", {}, tours.map(compactTour)), "tours") : null,
   ];
+}
+
+function toursHead(tours) {
+  return moreHead(`Torneos (${tours.length})`, null, "Ver todos", () => go("torneos"));
 }
 
 function compactTour(t) {
