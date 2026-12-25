@@ -41,32 +41,31 @@ private fun RecordsBody(records: List<RecordItem?>?, error: String?) {
   if (error != null) return Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
   if (records == null) return CircularProgressIndicator()
   Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    RECORD_TITLES.forEachIndexed { i, title -> RecordCard(title, records.getOrNull(i)) }
+    RECORD_TITLES.zip(records).forEach { (title, item) -> if (item != null) RecordCard(title, item) }
   }
 }
 
 @Composable
-private fun RecordCard(title: String, item: RecordItem?) {
-  val open = item?.open
+private fun RecordCard(title: String, item: RecordItem) {
+  val open = item.open
   Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
       .then(if (open != null) Modifier.clickable(onClick = open) else Modifier).padding(12.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (item != null) PersonAvatar(item.name, item.country, size = 44.dp) else Text("🏆", fontSize = 28.sp)
+    PersonAvatar(item.name, item.country, size = 44.dp)
     Column(Modifier.weight(1f)) {
       Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      if (item != null) NameFlag(item.name, item.country) else Text("Sin datos", color = MaterialTheme.colorScheme.onSurfaceVariant)
+      NameFlag(item.name, item.country)
     }
     RecordValue(item)
   }
 }
 
 @Composable
-private fun RecordValue(item: RecordItem?) {
-  val word = item?.word.orEmpty()
+private fun RecordValue(item: RecordItem) {
   Column(horizontalAlignment = Alignment.End) {
-    Text(item?.value?.toString() ?: "–", fontSize = 24.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
-    if (word.isNotEmpty()) Text(word, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(item.value.toString(), fontSize = 24.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+    if (item.word.isNotEmpty()) Text(item.word, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
