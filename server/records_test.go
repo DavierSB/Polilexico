@@ -26,7 +26,10 @@ func TestRecordsCarryTheWord(t *testing.T) {
 	srv.signUp(t, "Ana", "CU")
 	ana := findPlayer(t, srv, "Ana", "CU")
 	recordGame(srv, placing{UserID: ana.ID, Score: 410, BestBingo: 104, BestBingoWord: "CABALLAJE", BestPlain: 66, BestPlainWord: "XI", Result: "win"})
-	got := fetchRecords(t, srv)
+	got, err := srv.store.Records(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got.Bingo.Word != "CABALLAJE" || got.Plain == nil || got.Plain.Value != 66 || got.Plain.Word != "XI" {
 		t.Fatalf("récords sin palabra: %+v %+v", got.Bingo, got.Plain)
 	}
@@ -38,6 +41,16 @@ func TestPlainRecordIsEmptyWithoutPlays(t *testing.T) {
 	recordGame(srv, placing{UserID: findPlayer(t, srv, "Ana", "CU").ID, Score: 300, BestBingo: 80, Result: "win"})
 	if got := fetchRecords(t, srv); got.Plain != nil {
 		t.Fatalf("récord de jugada inventado: %+v", got.Plain)
+	}
+}
+
+func TestPlainRecordWaitsForItsDebut(t *testing.T) {
+	all := records{Bingo: &holder{Value: 90}, Plain: &holder{Value: 40}}
+	if early := all.shownAt(plainDebut.Add(-time.Second)); early.Plain != nil || early.Bingo == nil {
+		t.Fatalf("récord antes de tiempo: %+v", early)
+	}
+	if all.shownAt(plainDebut).Plain == nil {
+		t.Fatal("el récord no aparece en su fecha")
 	}
 }
 

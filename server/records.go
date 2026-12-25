@@ -11,6 +11,8 @@ import (
 
 const recordsTTL = 10 * time.Minute
 
+var plainDebut = time.Date(2026, time.December, 28, 0, 0, 0, 0, time.UTC)
+
 type holder struct {
 	Name    string `json:"name"`
 	Country string `json:"country"`
@@ -47,10 +49,18 @@ func (c *recordCache) get(ctx context.Context, st store) (records, error) {
 		return c.value, nil
 	}
 	value, err := st.Records(ctx)
+	value = value.shownAt(time.Now())
 	if err == nil {
 		c.value, c.at = value, time.Now()
 	}
 	return value, err
+}
+
+func (r records) shownAt(now time.Time) records {
+	if now.Before(plainDebut) {
+		r.Plain = nil
+	}
+	return r
 }
 
 type holderRow struct {
