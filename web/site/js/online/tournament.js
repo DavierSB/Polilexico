@@ -3,6 +3,7 @@ import { screenHead, nameFlag, flag } from "../parts.js";
 import { openDialog, actions } from "../dialogs.js";
 import { tabRow } from "../screens/tabs.js";
 import { tourDetail, tourAction, tourKind, pointsText, myPlayed, TOUR_MAX } from "./tours.js";
+import { rulesButton, scheduleLine } from "./tourRules.js";
 import { account } from "./api.js";
 import { online } from "./client.js";
 import { photoAvatar } from "./profile.js";
@@ -37,7 +38,7 @@ async function load(ui) {
 }
 
 function draw(ui) {
-  replace(ui.head, screenHead(ui.detail?.name ?? "Torneo", "torneos", optionsMenu(ui)));
+  replace(ui.head, screenHead(ui.detail?.name ?? "Torneo", "torneos", rulesButton(), optionsMenu(ui)));
   if (ui.detail) return replace(ui.body, tourBody(ui));
   replace(ui.body, ui.error ? h("p.error-text", {}, ui.error) : h("div.center-spinner", {}, h("div.spinner")));
 }
@@ -47,7 +48,7 @@ function tourBody(ui) {
   const list = h("div.tour-list");
   const tabs = tabRow(["Tabla", "Cuadro", "Partidas"], ui.tab, (i) => ((ui.tab = i), replace(list, tabContent(ui))));
   replace(list, tabContent(ui));
-  return [summaryChips(t), enrollButton(ui), tabs.el, list];
+  return [summaryChips(t), scheduleLine(t), enrollButton(ui), tabs.el, list];
 }
 
 function summaryChips(t) {
