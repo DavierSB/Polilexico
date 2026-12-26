@@ -210,7 +210,9 @@
 .result-verdict.neutral { color: var(--on-surface); }
 .result-line { text-align: center; font-size: 18px; }
 .result-score { font-size: 34px; font-weight: 700; }
+.played-move { font-size: 26px; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
 .result-buttons { gap: 8px; }
+.result-buttons:empty { display: none; }
 .claim-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .claim-word { font-size: 22px; font-weight: 700; letter-spacing: .7px; }
 .claim-word.good { color: #66BB6A; }

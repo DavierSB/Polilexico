@@ -10,6 +10,7 @@ import { announceEnd, resultPanel } from "../classic/ending.js";
 import { writeMessage } from "./messages.js";
 import { photoUrl, seatProfile } from "./profile.js";
 import { forget } from "../tabMemory.js";
+import { announcePlayed } from "./played.js";
 
 const INVALID_MS = 5000;
 const GONE_MS = 2500;
@@ -26,7 +27,7 @@ export function onlineGameScreen(app) {
   online.acquire();
   replace(holder, h("div.card.empty-card", {}, h("p", {}, "Entrando en la sala…")));
   const stop = online.subscribe((c) => update(screen, c));
-  return () => (stop(), screen.view?.destroy(), screen.stopInvalids?.(), forgetView(screen), clearTimeout(screen.awayTimer), clearTimeout(screen.goneTimer), screen.cover.remove(), online.release());
+  return () => (stop(), screen.view?.destroy(), screen.stopInvalids?.(), screen.stopPlayed?.(), forgetView(screen), clearTimeout(screen.awayTimer), clearTimeout(screen.goneTimer), screen.cover.remove(), online.release());
 }
 
 function forgetView(screen) {
@@ -78,9 +79,11 @@ function drawCover(screen, c) {
 function mount(screen, c) {
   screen.view?.destroy();
   screen.stopInvalids?.();
+  screen.stopPlayed?.();
   screen.session = c.session;
   const sides = seats(c);
   screen.stopInvalids = c.room.watching ? announceInvalids(c.session, sides) : null;
+  screen.stopPlayed = c.room.watching || c.room.timed ? null : announcePlayed(c.session, rivalOf(c));
   screen.memory = c.room.watching ? null : `online.${c.room.id}.${c.room.players.join(".")}`;
   screen.view = gameView(c.session, {
     me: sides.me,
