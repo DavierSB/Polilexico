@@ -47,6 +47,8 @@ import app.lexico.online.Seek
 import app.lexico.online.shrunkPhoto
 import app.lexico.ui.games.GameFolder
 import app.lexico.ui.classic.NewOnlineClassicScreen
+import app.lexico.game.modes.classic.ClassicState
+import app.lexico.ui.classic.AfterMove
 import app.lexico.ui.common.AwaitingReconnection
 import app.lexico.ui.common.Disconnected
 import app.lexico.ui.common.GoneCover
@@ -354,7 +356,8 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
   val elsewhere by client.rivalElsewhere.collectAsState()
   val watchers by client.watchers.collectAsState()
   val finalDeadline by client.finalDeadline.collectAsState()
-  val result = game?.state?.collectAsState()?.value?.result
+  val state = game?.state?.collectAsState()?.value
+  val result = state?.result
   val over = result != null
   LaunchedEffect(result?.recordPath) { result?.recordPath?.takeIf { it.isNotEmpty() }?.let(lexico.onlineRecords::add) }
   val shown = status ?: ended ?: (RIVAL_AWAY + RIVAL_CLOCK).takeUnless { rivalOnline || over || !info.timed }
@@ -364,11 +367,19 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
     ClassicPlay(
       it, nav, themes, lexico.finishedGames, shown, handOff = false, pausable = false, closeOnLeave = false,
       watchers = watchers.map(::personItem), onAdjourn = { if (info.timed) adjourning = true else { client.park(); nav.back() } }, online = true,
-      finalDeadline = finalDeadline,
+      finalDeadline = finalDeadline, afterMove = if (info.timed || state == null) null else afterMove(client, info, state),
     )
     AdjournDialogs(client, info, over || ended != null, adjourning) { adjourning = false }
   }
     ?: WaitingRoomScreen(info.host, ended, { client.leave(); nav.back() }, wifi = false)
+}
+
+@Composable
+private fun afterMove(client: OnlineClient, info: RoomInfo, state: ClassicState): AfterMove {
+  val lobby by client.lobby.collectAsState()
+  val rival = info.players.firstOrNull { it != info.me }.orEmpty()
+  val next = nextGame(lobby, CurrentGame(rival, state.myScore, state.opponentScore, state.myTurn))
+  return AfterMove(next?.let { { client.resume(it) } })
 }
 
 @Composable

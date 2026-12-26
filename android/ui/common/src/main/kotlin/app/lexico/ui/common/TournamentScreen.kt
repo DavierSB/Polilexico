@@ -79,9 +79,12 @@ class TourActions(val join: () -> Unit, val leave: () -> Unit, val openGame: (St
 fun TournamentScreen(detail: TourDetail?, error: String?, me: String, busy: Boolean, actions: TourActions) {
   var tab by rememberSaveable { mutableIntStateOf(0) }
   Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Header(detail?.item?.name ?: "Torneo", actions.back) { detail?.item?.let { OptionsMenu(it, busy, actions) } }
+    Header(detail?.item?.name ?: "Torneo", actions.back) {
+      TourRulesButton()
+      detail?.item?.let { OptionsMenu(it, busy, actions) }
+    }
     when {
-      detail != null -> TournamentBody(detail, me, busy, actions, tab) { tab = it }
+      detail != null -> TournamentBody(detail, error, me, busy, actions, tab) { tab = it }
       error != null -> Text(error, color = MaterialTheme.colorScheme.error)
       else -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     }
@@ -89,9 +92,11 @@ fun TournamentScreen(detail: TourDetail?, error: String?, me: String, busy: Bool
 }
 
 @Composable
-private fun ColumnScope.TournamentBody(detail: TourDetail, me: String, busy: Boolean, actions: TourActions, tab: Int, pick: (Int) -> Unit) {
+private fun ColumnScope.TournamentBody(detail: TourDetail, error: String?, me: String, busy: Boolean, actions: TourActions, tab: Int, pick: (Int) -> Unit) {
   TourSummaryLine(detail.item)
+  TourScheduleLine(detail.item)
   EnrollButton(detail.item, busy, actions)
+  FailureDialog(error, busy)
   PrimaryTabRow(selectedTabIndex = tab) {
     listOf("Tabla", "Cuadro", "Partidas").forEachIndexed { i, name -> Tab(selected = tab == i, onClick = { pick(i) }, text = { Text(name) }) }
   }
@@ -176,6 +181,12 @@ private fun OptionsMenu(t: TourItem, busy: Boolean, actions: TourActions) {
     }
   }
   if (step > 0) WithdrawDialog(step, t.name, { if (step == 1) step = 2 else { step = 0; actions.leave() } }) { step = 0 }
+}
+
+@Composable
+private fun FailureDialog(error: String?, busy: Boolean) {
+  var closed by remember(error, busy) { mutableStateOf(false) }
+  if (error != null && !busy && !closed) NoticeDialog(error) { closed = true }
 }
 
 @Composable

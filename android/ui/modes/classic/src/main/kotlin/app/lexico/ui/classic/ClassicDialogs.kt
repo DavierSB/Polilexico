@@ -33,6 +33,7 @@ internal fun rememberClassicDialogs(view: ClassicView): ClassicDialogs {
     }
   }
   WatchInvalid(view, dialogs)
+  WatchPlayed(view, dialogs)
   WatchClaim(view, dialogs)
   return dialogs
 }
@@ -66,6 +67,16 @@ private fun WatchInvalid(view: ClassicView, dialogs: ClassicDialogs) {
   }
 }
 
+@Composable
+private fun WatchPlayed(view: ClassicView, dialogs: ClassicDialogs) {
+  var seen by remember { mutableIntStateOf(-1) }
+  val moves = view.moves
+  LaunchedEffect(moves.size) {
+    if (seen >= 0 && view.afterMove != null) moves.drop(seen).lastOrNull { it.side == Side.ME }?.let { dialogs.played = it.takeIf { m -> m.type != MoveType.INVALID } }
+    seen = moves.size
+  }
+}
+
 @Stable
 internal class ClassicDialogs {
   var moves by mutableStateOf(false)
@@ -73,6 +84,7 @@ internal class ClassicDialogs {
   var pass by mutableStateOf(false)
   var resign by mutableStateOf(false)
   var invalid by mutableStateOf<Move?>(null)
+  var played by mutableStateOf<Move?>(null)
   var claim by mutableStateOf<ClaimVerdict?>(null)
   var ending by mutableStateOf(false)
   var result by mutableStateOf(false)
@@ -98,7 +110,14 @@ internal fun ClassicDialogsShown(view: ClassicView, c: TilePlacer, actions: Clas
   BagOutShown(view, c, actions)
   if (dialogs.resign) ResignDialog(onResign = actions::resign, onContinue = { dialogs.resign = false })
   dialogs.invalid?.let { InvalidMoveDialog(it, style) { dialogs.invalid = null } }
+  PlayedShown(view, dialogs)
   dialogs.claim?.let { ClaimDialog(it, view.opponent) { dialogs.claim = null } }
+}
+
+@Composable
+private fun PlayedShown(view: ClassicView, dialogs: ClassicDialogs) {
+  val after = view.afterMove?.takeIf { view.end == null } ?: return
+  dialogs.played?.let { PlayedDialog(it, after.next) { dialogs.played = null } }
 }
 
 @Composable

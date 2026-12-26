@@ -82,10 +82,13 @@ data class ClassicView(
   val finalDeadline: Long? = null,
   val claim: ClaimVerdict? = null,
   val retryable: Boolean = false,
+  val afterMove: AfterMove? = null,
 ) {
   val canArrange: Boolean get() = end == null && !watching
   val latestScore: Int? get() = moves.lastOrNull { it.type == MoveType.PLACEMENT }?.points
 }
+
+class AfterMove(val next: (() -> Unit)?)
 
 interface ClassicActions {
   fun play(placement: Placement)

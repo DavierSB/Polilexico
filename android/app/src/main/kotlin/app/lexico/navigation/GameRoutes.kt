@@ -53,6 +53,7 @@ import app.lexico.ui.board.AppTheme
 import app.lexico.ui.board.BoardStyle
 import app.lexico.ui.common.LocalWordLookup
 import app.lexico.ui.common.PersonItem
+import app.lexico.ui.classic.AfterMove
 import app.lexico.ui.classic.ClassicScreen
 import app.lexico.ui.classic.bot
 import app.lexico.ui.duplicate.DuplicateScreen
@@ -137,7 +138,7 @@ internal fun SprintRoute(screen: Screen.Sprint, lexico: Lexico, nav: Navigator, 
 internal fun ClassicPlay(
   game: ClassicGame, nav: Navigator, themes: ThemeState, finished: FinishedGames, wifiNotice: String? = null, handOff: Boolean = true,
   pausable: Boolean = true, closeOnLeave: Boolean = true, watchers: List<PersonItem> = emptyList(), onAdjourn: (() -> Unit)? = null,
-  online: Boolean = false, finalDeadline: Long? = null,
+  online: Boolean = false, finalDeadline: Long? = null, afterMove: AfterMove? = null,
 ) {
   PauseWhenHidden(game, closeOnLeave)
   if (online) ClassicOnlineCues(game.state.collectAsState().value) else PlayCues(game) { it.takeIf { cue -> cue != Cue.CELEBRATION } }
@@ -152,7 +153,7 @@ internal fun ClassicPlay(
   val state by game.state.collectAsState()
   LookupOnlyWhenOver(state.result != null) {
     val view = classicView(state, game.opponent, controller.notice, game.host, handOff && game.host != null)
-      .copy(status = wifiNotice, pausable = pausable, watchers = watchers, retryable = game.retryable, finalDeadline = finalDeadline)
+      .copy(status = wifiNotice, pausable = pausable, watchers = watchers, retryable = game.retryable, finalDeadline = finalDeadline, afterMove = afterMove)
     ClassicScreen(view, themes.board, controller, { themes.picking = true }, onAdjourn)
   }
   exporting?.let { GameExport(it, finished, themes.board) { exporting = null } }

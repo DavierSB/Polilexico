@@ -42,6 +42,10 @@ val TOUR_GOLD = Color(0xFFFFC85A)
 
 const val TOUR_MAX = 8
 
+const val TOUR_LIMIT = 2
+
+fun atTourLimit(tours: List<TourItem>): Boolean = tours.count { it.joined && !it.test && !it.ended } >= TOUR_LIMIT
+
 fun pointsText(points: Double): String {
   val whole = points.toInt()
   val half = points - whole >= 0.5

@@ -16,7 +16,7 @@ const (
 	reasonAdjudicated = "adjudicated"
 	errTesting        = userError("Estamos haciendo pruebas.")
 	errTourClosed     = userError("Las inscripciones de ese torneo están cerradas.")
-	errTourLimit      = userError("Demasiados torneos")
+	errTourLimit      = userError("Demasiados torneos: puedes estar en 2 a la vez como máximo.")
 	errTourMissing    = userError("Ese torneo ya no existe.")
 	errTourStarted    = userError("El torneo ya empezó: no puedes salir.")
 	errToursOff       = userError("Los torneos aún no están disponibles.")

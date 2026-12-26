@@ -6,8 +6,8 @@ plugins {
   alias(libs.plugins.compose.compiler)
 }
 
-val appVersionCode = 34
-val appVersionName = "2.0"
+val appVersionCode = 35
+val appVersionName = "2.0.1"
 
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
 val playCode = 9

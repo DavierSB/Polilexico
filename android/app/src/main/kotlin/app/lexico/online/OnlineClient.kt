@@ -26,7 +26,7 @@ private const val MOVES_SIZE = 10
 private const val UNSENT = "Sin conexión: la jugada no se envió."
 const val GAME_GONE = "La partida ya no está disponible."
 private const val NOTICE_MS = 5_000L
-private val POPUP_KINDS = setOf("started", "ending", "final")
+private val POPUP_KINDS = setOf("started", "ending", "final", "removed")
 const val ADJOURNED = "Partida aplazada."
 
 class OnlineClient internal constructor(private val online: Online, private val lexico: Lexico) : ClassicRemote {

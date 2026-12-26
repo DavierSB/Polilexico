@@ -17,6 +17,7 @@ import app.lexico.ui.common.TOUR_MAX
 import app.lexico.ui.common.TourItem
 import app.lexico.ui.common.TourPopup
 import app.lexico.ui.common.TourPopupItem
+import app.lexico.ui.common.atTourLimit
 import kotlinx.coroutines.launch
 
 @Composable
@@ -34,7 +35,7 @@ private fun Announcement(online: Online, client: OnlineClient, nav: Navigator) {
   val notices by client.tourPopups.collectAsState()
   var seen by remember { mutableStateOf(seenTours(context)) }
   val fresh by produceState<TourItem?>(null, connected) {
-    if (connected) value = online.account.token()?.let { online.api.tournaments(it).getOrNull() }?.firstOrNull { announced(it) }
+    if (connected) value = online.account.token()?.let { online.api.tournaments(it).getOrNull() }?.takeUnless(::atTourLimit)?.firstOrNull { announced(it) }
   }
   if (nav.current.isGame) return
   val tour = fresh?.takeIf { it.id !in seen }
@@ -57,6 +58,7 @@ private fun popupOf(e: OnlineEvent.TourNotice): TourPopupItem = TourPopupItem("$
 
 private fun titleOf(e: OnlineEvent.TourNotice): String = when (e.kind) {
   "started" -> "Empezó el torneo ${e.name}"
+  "removed" -> "Fuera de ${e.name}"
   "ending" -> "${e.name} termina pronto"
   else -> "${e.name} terminó"
 }
