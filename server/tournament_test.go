@@ -116,29 +116,48 @@ func TestTournamentEndsAdjudicatingByScore(t *testing.T) {
 	}
 }
 
-func TestPlayerJoinsAtMostThreeUnfinishedTournaments(t *testing.T) {
+func TestPlayerJoinsAtMostTwoUnfinishedTournaments(t *testing.T) {
 	srv := newTestServer(t)
 	srv.hub.loadTournaments(context.Background())
 	p, _ := srv.store.Find(context.Background(), srv.signUp(t, "Ana", "CU").Name, "CU")
 	tb := srv.hub.tours
 	mine := []entrant{{ID: p.ID, Name: p.Name}}
-	for _, id := range []string{"m1", "m2"} {
+	for _, id := range []string{"m1"} {
 		tb.list = append(tb.list, &tournament{ID: id, Started: 1, Closed: 2, Entrants: mine})
 	}
 	tb.list = append(tb.list, &tournament{ID: "old", Ended: 3, Entrants: mine}, &tournament{ID: "test", Test: true, Entrants: mine})
-	third := tb.open().ID
-	if err := srv.hub.joinTour(third, p); err != nil {
+	second := tb.open().ID
+	if err := srv.hub.joinTour(second, p); err != nil {
 		t.Fatal(err)
 	}
-	tb.list = append(tb.list, &tournament{ID: "fourth"})
-	if err := srv.hub.joinTour("fourth", p); err != errTourLimit {
+	tb.list = append(tb.list, &tournament{ID: "third"})
+	if err := srv.hub.joinTour("third", p); err != errTourLimit {
 		t.Fatalf("%v", err)
 	}
-	if err := srv.hub.joinTour(third, p); err != nil {
+	if err := srv.hub.joinTour(second, p); err != nil {
 		t.Fatalf("ya inscrito: %v", err)
 	}
 	tb.find("m1").Ended = 3
-	if err := srv.hub.joinTour("fourth", p); err != nil {
+	if err := srv.hub.joinTour("third", p); err != nil {
 		t.Fatalf("con una plaza libre: %v", err)
+	}
+}
+
+func TestPlayersAboveTheLimitKeepTheirTournaments(t *testing.T) {
+	srv := newTestServer(t)
+	srv.hub.loadTournaments(context.Background())
+	tb, now := srv.hub.tours, time.Now()
+	for _, id := range []string{"m1", "m2", "m3"} {
+		tb.list = append(tb.list, &tournament{ID: id, Name: id, Created: now.UnixMilli(), Entrants: []entrant{{ID: "ana", Name: "Ana"}}})
+	}
+	srv.hub.sweepTournaments(now)
+	if n := tb.joinedBy("ana"); n != 3 {
+		t.Fatalf("sigue en %d", n)
+	}
+	if err := srv.hub.joinTour("m3", player{ID: "ana"}); err != nil {
+		t.Fatalf("ya inscrita: %v", err)
+	}
+	if err := srv.hub.joinTour(tb.open().ID, player{ID: "ana"}); err != errTourLimit {
+		t.Fatalf("entró en otro: %v", err)
 	}
 }

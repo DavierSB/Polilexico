@@ -8,7 +8,7 @@ import (
 const (
 	tourMin           = 4
 	tourMax           = 8
-	tourLimit         = 3
+	tourLimit         = 2
 	tourLength        = 14 * 24 * time.Hour
 	tourWarnBefore    = 24 * time.Hour
 	legOut            = 1

@@ -4,7 +4,7 @@ const REFRESH_MS = 30_000;
 export const NO_ONLINE_PROFILE = "Crea tu perfil en línea para ver los torneos.";
 export const SESSION_EXPIRED = "La sesión caducó: vuelve a entrar.";
 export const TOUR_MAX = 8;
-export const TOUR_LIMIT = 3;
+export const TOUR_LIMIT = 2;
 
 export function watchTours(fn) {
   let stopped = false;
