@@ -71,16 +71,6 @@ func (tb *tourBook) count(test bool) int {
 	return n
 }
 
-func (tb *tourBook) joinedBy(playerID string) int {
-	n := 0
-	for _, t := range tb.list {
-		if !t.Test && t.Ended == 0 && t.entrant(playerID) != nil {
-			n++
-		}
-	}
-	return n
-}
-
 func (tb *tourBook) ensureOpen(now time.Time) {
 	if tb.open() != nil {
 		return

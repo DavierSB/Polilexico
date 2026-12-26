@@ -14,7 +14,7 @@ internal fun tourItems(a: JSONArray?): List<TourItem> = jsonObjects(a).map(::tou
 internal fun tourItem(o: JSONObject): TourItem = TourItem(
   o.optString("id"), o.optString("name"), o.optBoolean("test"), o.optString("state"), o.optInt("players"), o.optBoolean("joined"),
   o.optString("champion"), o.optString("leader"), o.optInt("myPlace"), o.optDouble("myPoints", 0.0), o.optInt("myLeft"),
-  o.optLong("closesAt"), o.optLong("endsAt"), o.optLong("endedAt"),
+  o.optLong("closesAt"), o.optLong("endsAt"), o.optLong("endedAt"), o.optBoolean("blocked"),
 )
 
 internal fun tourDetail(o: JSONObject): TourDetail = TourDetail(

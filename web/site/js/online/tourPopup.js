@@ -26,7 +26,7 @@ function drain(c) {
 
 async function announce() {
   const seen = load(SEEN, []);
-  const t = (await openTours()).find((t) => !t.joined && !t.test && !seen.includes(t.id));
+  const t = (await openTours()).find((t) => !t.joined && !t.test && !t.blocked && !seen.includes(t.id));
   if (t) enqueue(announcement(t));
 }
 

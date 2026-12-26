@@ -4,7 +4,6 @@ const REFRESH_MS = 30_000;
 export const NO_ONLINE_PROFILE = "Crea tu perfil en línea para ver los torneos.";
 export const SESSION_EXPIRED = "La sesión caducó: vuelve a entrar.";
 export const TOUR_MAX = 8;
-export const TOUR_LIMIT = 2;
 
 export function watchTours(fn) {
   let stopped = false;
@@ -24,12 +23,7 @@ export async function openTours() {
   const key = await token();
   if (!key) return [];
   const result = await tours(key);
-  const list = result.list ?? [];
-  return atTourLimit(list) ? [] : list.filter((t) => t.state === "open");
-}
-
-function atTourLimit(list) {
-  return list.filter((t) => t.joined && !t.test && t.state !== "ended").length >= TOUR_LIMIT;
+  return (result.list ?? []).filter((t) => t.state === "open");
 }
 
 async function tours(key) {

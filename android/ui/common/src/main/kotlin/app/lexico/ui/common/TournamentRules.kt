@@ -26,7 +26,7 @@ private val TOUR_RULES = listOf(
       "Después de empezar no se puede salir.",
     "Inscripción",
   ),
-  RulesSection("Cada jugador puede estar en $TOUR_LIMIT torneos a la vez.", "Límite"),
+  RulesSection("Para inscribirte debes tener 21 partidas o menos sin terminar.", "Límite"),
   RulesSection("24 horas por jugada. Si se agotan, pierdes el turno; dos veces seguidas, pierdes la partida.", "Tiempo"),
   RulesSection("Pierdes el turno.", "Jugada inválida"),
   RulesSection("Las partidas sin acabar las gana quien vaya delante; si van iguales, tablas.", "Al terminar el plazo"),

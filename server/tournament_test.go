@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -116,48 +117,38 @@ func TestTournamentEndsAdjudicatingByScore(t *testing.T) {
 	}
 }
 
-func TestPlayerJoinsAtMostTwoUnfinishedTournaments(t *testing.T) {
-	srv := newTestServer(t)
-	srv.hub.loadTournaments(context.Background())
-	p, _ := srv.store.Find(context.Background(), srv.signUp(t, "Ana", "CU").Name, "CU")
-	tb := srv.hub.tours
-	mine := []entrant{{ID: p.ID, Name: p.Name}}
-	for _, id := range []string{"m1"} {
-		tb.list = append(tb.list, &tournament{ID: id, Started: 1, Closed: 2, Entrants: mine})
-	}
-	tb.list = append(tb.list, &tournament{ID: "old", Ended: 3, Entrants: mine}, &tournament{ID: "test", Test: true, Entrants: mine})
-	second := tb.open().ID
-	if err := srv.hub.joinTour(second, p); err != nil {
-		t.Fatal(err)
-	}
-	tb.list = append(tb.list, &tournament{ID: "third"})
-	if err := srv.hub.joinTour("third", p); err != errTourLimit {
-		t.Fatalf("%v", err)
-	}
-	if err := srv.hub.joinTour(second, p); err != nil {
-		t.Fatalf("ya inscrito: %v", err)
-	}
-	tb.find("m1").Ended = 3
-	if err := srv.hub.joinTour("third", p); err != nil {
-		t.Fatalf("con una plaza libre: %v", err)
+func (s *testServer) giveGames(playerID string, from, to int, outcome string) {
+	for i := from; i < to; i++ {
+		id := "g" + strconv.Itoa(i)
+		s.hub.mu.Lock()
+		s.hub.adjourned[id] = adjourned{ID: id, PlayerA: playerID, PlayerB: "x", Untimed: true, Outcome: outcome}
+		s.hub.mu.Unlock()
 	}
 }
 
-func TestPlayersAboveTheLimitKeepTheirTournaments(t *testing.T) {
+func (s *testServer) blockedFor(playerID string) bool {
+	return s.hub.tourList(playerID)[0].Blocked
+}
+
+func TestJoiningNeedsAtMostTwentyOneUnfinishedGames(t *testing.T) {
 	srv := newTestServer(t)
 	srv.hub.loadTournaments(context.Background())
-	tb, now := srv.hub.tours, time.Now()
-	for _, id := range []string{"m1", "m2", "m3"} {
-		tb.list = append(tb.list, &tournament{ID: id, Name: id, Created: now.UnixMilli(), Entrants: []entrant{{ID: "ana", Name: "Ana"}}})
+	p, _ := srv.store.Find(context.Background(), srv.signUp(t, "Ana", "CU").Name, "CU")
+	id := srv.hub.tours.open().ID
+	srv.giveGames(p.ID, 0, tourGamesLimit+1, "")
+	srv.giveGames(p.ID, 100, 110, outcomeA)
+	if err := srv.hub.joinTour(id, p); err != errTourLimit || !srv.blockedFor(p.ID) {
+		t.Fatalf("entró con 22: %v", err)
 	}
-	srv.hub.sweepTournaments(now)
-	if n := tb.joinedBy("ana"); n != 3 {
-		t.Fatalf("sigue en %d", n)
+	srv.giveGames(p.ID, 0, 1, outcomeA)
+	if srv.blockedFor(p.ID) {
+		t.Fatal("con 21 no está bloqueado")
 	}
-	if err := srv.hub.joinTour("m3", player{ID: "ana"}); err != nil {
+	if err := srv.hub.joinTour(id, p); err != nil {
+		t.Fatalf("con 21: %v", err)
+	}
+	srv.giveGames(p.ID, 200, 210, "")
+	if err := srv.hub.joinTour(id, p); err != nil || srv.blockedFor(p.ID) {
 		t.Fatalf("ya inscrita: %v", err)
-	}
-	if err := srv.hub.joinTour(tb.open().ID, player{ID: "ana"}); err != errTourLimit {
-		t.Fatalf("entró en otro: %v", err)
 	}
 }

@@ -21,12 +21,28 @@ func (h *hub) joinTour(id string, p player) error {
 		return errTourClosed
 	case t.entrant(p.ID) != nil:
 		return nil
-	case tb.joinedBy(p.ID) >= tourLimit:
+	case h.tooManyGames(p.ID):
 		return errTourLimit
 	}
 	h.enter(t, entrant{ID: p.ID, Name: p.Name, Country: p.Country}, time.Now())
 	tb.save(t)
 	return nil
+}
+
+func (h *hub) tooManyGames(playerID string) bool {
+	return h.unfinishedGames(playerID) > tourGamesLimit
+}
+
+func (h *hub) unfinishedGames(playerID string) int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := 0
+	for _, a := range h.adjourned {
+		if a.has(playerID) && a.pending() {
+			n++
+		}
+	}
+	return n
 }
 
 func (h *hub) enter(t *tournament, e entrant, now time.Time) {

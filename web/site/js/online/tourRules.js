@@ -1,6 +1,5 @@
 import { h } from "../dom.js";
 import { openDialog, actions } from "../dialogs.js";
-import { TOUR_LIMIT } from "./tours.js";
 
 const DAY = new Intl.DateTimeFormat("es", { day: "numeric", month: "short" });
 const PACE = "24 h por jugada";
@@ -8,7 +7,7 @@ const RULES = [
   ["Formato", "Todos contra todos, ida y vuelta. De 4 a 8 jugadores."],
   ["Duración", "2 semanas desde que entra el cuarto jugador. Termina antes si se juegan todas las partidas."],
   ["Inscripción", "Abierta hasta los 3 días y medio, hasta que haya 8 jugadores o hasta que alguien termine sus partidas. Después de empezar no se puede salir."],
-  ["Límite", `Cada jugador puede estar en ${TOUR_LIMIT} torneos a la vez.`],
+  ["Límite", "Para inscribirte debes tener 21 partidas o menos sin terminar."],
   ["Tiempo", "24 horas por jugada. Si se agotan, pierdes el turno; dos veces seguidas, pierdes la partida."],
   ["Jugada inválida", "Pierdes el turno."],
   ["Al terminar el plazo", "Las partidas sin acabar las gana quien vaya delante; si van iguales, tablas."],

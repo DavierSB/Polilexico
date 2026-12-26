@@ -15,6 +15,7 @@ type tourSummary struct {
 	State     string  `json:"state"`
 	Players   int     `json:"players"`
 	Joined    bool    `json:"joined,omitempty"`
+	Blocked   bool    `json:"blocked,omitempty"`
 	Champion  string  `json:"champion,omitempty"`
 	Leader    string  `json:"leader,omitempty"`
 	MyPlace   int     `json:"myPlace,omitempty"`
@@ -94,11 +95,13 @@ func (h *hub) tourList(playerID string) []tourSummary {
 	tb := h.tours
 	tb.mu.Lock()
 	defer tb.mu.Unlock()
-	out := []tourSummary{}
+	out, blocked := []tourSummary{}, h.tooManyGames(playerID)
 	for _, t := range tb.list {
 		joined := t.entrant(playerID) != nil
 		if t.Ended == 0 || joined {
-			out = append(out, summaryOf(t, playerID))
+			s := summaryOf(t, playerID)
+			s.Blocked = blocked && s.State == "open" && !joined && !t.Test
+			out = append(out, s)
 		}
 	}
 	slices.SortStableFunc(out, func(x, y tourSummary) int { return tourRank(x) - tourRank(y) })

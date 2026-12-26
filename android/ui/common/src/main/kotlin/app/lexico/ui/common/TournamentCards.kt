@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 data class TourItem(
   val id: String, val name: String, val test: Boolean, val state: String, val players: Int, val joined: Boolean,
   val champion: String = "", val leader: String = "", val myPlace: Int = 0, val myPoints: Double = 0.0, val myLeft: Int = 0,
-  val closesAt: Long = 0, val endsAt: Long = 0, val endedAt: Long = 0,
+  val closesAt: Long = 0, val endsAt: Long = 0, val endedAt: Long = 0, val blocked: Boolean = false,
 ) {
   val open: Boolean get() = state == "open"
   val ended: Boolean get() = state == "ended"
@@ -41,10 +41,6 @@ data class TourItem(
 val TOUR_GOLD = Color(0xFFFFC85A)
 
 const val TOUR_MAX = 8
-
-const val TOUR_LIMIT = 2
-
-fun atTourLimit(tours: List<TourItem>): Boolean = tours.count { it.joined && !it.test && !it.ended } >= TOUR_LIMIT
 
 fun pointsText(points: Double): String {
   val whole = points.toInt()
