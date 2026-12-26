@@ -33,6 +33,8 @@
 
   .desk-lobby section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
+  .desk-lobby section:empty { display: none; }
+
   .desk-lobby .lobby-row { gap: 12px; }
 
   .desk-lobby .game-card.small { width: 196px; min-height: 140px; padding: 12px 14px; gap: 6px; }

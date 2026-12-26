@@ -264,6 +264,8 @@ span.cross-total { display: grid; place-items: center; border-radius: 8px; font-
 
 .lobby-bottom { flex: none; display: flex; flex-direction: column; }
 
+.lobby-slot { display: contents; }
+
 .lobby-head { padding-top: 4px; }
 
 .lobby-more { display: flex; align-items: center; padding-top: 4px; cursor: pointer; white-space: pre; }

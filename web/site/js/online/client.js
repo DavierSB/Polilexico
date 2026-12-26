@@ -304,6 +304,7 @@ class OnlineClient {
   }
 
   async handle(e) {
+    if (e.t === "pong") return;
     const handler = HANDLERS[e.t];
     if (handler) await handler(this, e);
     this.changed();

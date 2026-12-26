@@ -1,4 +1,5 @@
 import { h, replace } from "../dom.js";
+import { drawChanged, thisMinute } from "../drawChanged.js";
 import { go } from "../router.js";
 import { nameFlag, formatClock, flag } from "../parts.js";
 import { icon } from "../icons.js";
@@ -12,7 +13,7 @@ import { watchTours, highlighted, pointsText, myPlayed, TOUR_MAX } from "./tours
 import { isCorrespondence, verdictFor, deadlineLabel, DEFAULT_DEADLINE } from "./correspondence.js";
 import { roomRoute, watchGame, resumeWith, reopen, challenge } from "./lobby.js";
 import { scrollRow, WIDE } from "../scrollRow.js";
-import { deskRows, offerTile, watchTile } from "./deskLobby.js";
+import { deskFrame, offerTile, watchTile } from "./deskLobby.js";
 
 const OFFERS_SHOWN = 2;
 const OTHERS_SHOWN = 3;
@@ -20,6 +21,7 @@ const MIN_SCALE = 0.6;
 const TICK_MS = 1000;
 const REDRAW_MS = 60_000;
 const DESK_TOURS = 2;
+const STACKED = ["status", "offers", "games", "others", "people", "tours"];
 const wide = matchMedia(WIDE);
 const peopleSeed = (Math.random() * 2 ** 31) | 0;
 
@@ -58,27 +60,60 @@ function draw(c, ui) {
   const games = onlineGames(c.lobby);
   const others = othersGames(c);
   const people = shuffledPeople(othersPeople(c));
-  const found = { status: lobbyStatus(c, inRoom, room), offers, games, others, people };
-  replace(ui.sections, wide.matches ? deskSections(c, ui, found) : stackedSections(c, ui, found));
-  replace(ui.bottom, ui.duplicate
-    ? h("button.btn.block", { onclick: () => go("crear-duplicada") }, "Crear duplicada")
-    : randomRivalButton(people));
+  const found = { inRoom, room, offers, games, others, people };
+  const changed = drawSections(c, ui, found);
+  const bottomChanged = drawChanged(ui.bottom, ui.duplicate || people, () => bottomButton(ui, people));
   verdictNotice(c);
-  fitSections(ui);
+  if (changed || bottomChanged) fitSections(ui);
 }
 
-function stackedSections(c, ui, { status, offers, games, others, people }) {
+function bottomButton(ui, people) {
+  if (ui.duplicate) return h("button.btn.block", { onclick: () => go("crear-duplicada") }, "Crear duplicada");
+  return randomRivalButton(people);
+}
+
+function drawSections(c, ui, found) {
+  const reframed = frameSections(ui);
+  const parts = { status: statusPart(c, found), ...(ui.wide ? deskParts : stackedParts)(c, ui, found) };
+  const changed = Object.entries(parts).filter(([name, [data, build]]) => drawChanged(ui.slots[name], data, build));
+  return reframed || changed.length > 0;
+}
+
+function frameSections(ui) {
+  if (ui.slots && ui.wide === wide.matches) return false;
+  ui.wide = wide.matches;
+  const { el, slots } = ui.wide ? deskFrame() : stackedFrame();
+  ui.slots = slots;
+  replace(ui.sections, el);
+  return true;
+}
+
+function stackedFrame() {
+  const slots = Object.fromEntries(STACKED.map((name) => [name, h("div.lobby-slot")]));
+  return { el: Object.values(slots), slots };
+}
+
+function statusPart(c, { inRoom, room }) {
+  return [[c.refused, c.status, inRoom, room], () => lobbyStatus(c, inRoom, room)];
+}
+
+function stackedParts(c, ui, { offers, games, others, people }) {
   const quiet = !offers.length && !games.length && !others.length;
-  return [status, offersSection(c, offers), gamesSection(games), othersSection(c, others), peopleSection(people, quiet, ui.toLocal), toursSection(ui.tours)];
+  return {
+    offers: [offers, () => offersSection(c, offers)],
+    games: [[games, thisMinute()], () => gamesSection(games)],
+    others: [others, () => othersSection(c, others)],
+    people: [[people, quiet], () => peopleSection(people, quiet, ui.toLocal)],
+    tours: [ui.tours, () => toursSection(ui.tours)],
+  };
 }
 
-function deskSections(c, ui, { status, offers, games, others, people }) {
-  return deskRows({
-    status,
-    games: deskGames(c, offers, games, others),
-    people: peopleSection(people, true, ui.toLocal),
-    tours: [toursHead(ui.tours), ui.tours.slice(0, DESK_TOURS).map(compactTour)],
-  });
+function deskParts(c, ui, { offers, games, others, people }) {
+  return {
+    games: [[offers, games, others, thisMinute()], () => deskGames(c, offers, games, others)],
+    people: [people, () => peopleSection(people, true, ui.toLocal)],
+    tours: [ui.tours, () => [toursHead(ui.tours), ui.tours.slice(0, DESK_TOURS).map(compactTour)]],
+  };
 }
 
 function deskGames(c, offers, games, others) {

@@ -1,4 +1,5 @@
-import { h, replace } from "../dom.js";
+import { h } from "../dom.js";
+import { drawChanged, thisMinute } from "../drawChanged.js";
 import { go } from "../router.js";
 import { sectionFrame, sectionNote, tabRow } from "./tabs.js";
 import { online } from "../online/client.js";
@@ -20,8 +21,9 @@ export function gamesScreen(app) {
     if (!ui.bots) return;
     const ongoing = [...(account() ? onlineGames(online.lobby) : []), ...ui.bots];
     if (ui.tab === null) ui.tab = ongoing.length ? 0 : 1;
-    replace(tabs, tabRow([`En curso (${ongoing.length})`, "Históricas"], ui.tab, (i) => ((ui.tab = i), draw())).el);
-    replace(ui.list, ui.tab === 0 ? ongoingList(ongoing) : historyList(ui.history));
+    drawChanged(tabs, [ongoing.length, ui.tab], () => tabRow([`En curso (${ongoing.length})`, "Históricas"], ui.tab, (i) => ((ui.tab = i), draw())).el);
+    const shown = ui.tab === 0 ? [ongoing, thisMinute()] : [ui.history];
+    drawChanged(ui.list, [ui.tab, shown], () => (ui.tab === 0 ? ongoingList(ongoing) : historyList(ui.history)));
   };
   const stop = account() ? (online.acquire(), online.subscribe(draw)) : null;
   botGames().then((games) => ((ui.bots = games), draw()));

@@ -2,12 +2,10 @@ import { h } from "../dom.js";
 import { nameFlag } from "../parts.js";
 import { photoAvatar } from "./profile.js";
 
-export function deskRows({ status, games, people, tours }) {
-  return h("div.desk-lobby", {},
-    status,
-    games ? h("section.desk-games", {}, games) : null,
-    h("div.desk-lower", {}, h("section.desk-people", {}, people), h("section.desk-tours", {}, tours)),
-  );
+export function deskFrame() {
+  const slots = { status: h("div.lobby-slot"), games: h("section.desk-games"), people: h("section.desk-people"), tours: h("section.desk-tours") };
+  const el = h("div.desk-lobby", {}, slots.status, slots.games, h("div.desk-lower", {}, slots.people, slots.tours));
+  return { el, slots };
 }
 
 export function offerTile(s, detail, button) {

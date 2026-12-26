@@ -3,7 +3,7 @@ import { flag } from "../parts.js";
 
 export function zoomable(img, name, country) {
   img.classList.add("zoomable");
-  img.addEventListener("click", () => img.naturalWidth && zoomPhoto(img.src, name, country));
+  img.addEventListener("click", () => img.naturalWidth > 1 && zoomPhoto(img.src, name, country));
   return img;
 }
 

@@ -1,5 +1,6 @@
 import { preferOnline } from "../modeTabs.js";
-import { h, replace } from "../dom.js";
+import { h } from "../dom.js";
+import { drawChanged } from "../drawChanged.js";
 import { go } from "../router.js";
 import { nameFlag, formatClock } from "../parts.js";
 import { openDialog, actions } from "../dialogs.js";
@@ -24,9 +25,15 @@ export function peopleDialog() {
   let stop = null;
   openDialog((close) => {
     online.acquire();
-    stop = online.subscribe((c) => replace(body, peopleList(c, others(c), close)));
+    stop = online.subscribe((c) => drawPeople(body, c, close));
     return [h("h2", {}, "Conectados"), body, actions(h("button.text-btn", { onclick: close }, "Cerrar"))];
   }, { onClose: () => (stop?.(), online.release()), wide: true });
+}
+
+function drawPeople(body, c, close) {
+  const people = others(c);
+  const games = c.lobby.games.map((g) => [g.id, g.players]);
+  drawChanged(body, [people, games, c.lobby.adjourned], () => peopleList(c, people, close));
 }
 
 function others(c) {

@@ -13,9 +13,11 @@ import { onlineBlock } from "../games/stats.js";
 import { zoomable } from "./photoZoom.js";
 import { recordsButton } from "./records.js";
 import { deleteButton } from "./recovery.js";
+import { photoOf, forgetPhoto } from "./photos.js";
 
 const PHOTO_SIDE = 512;
 const MAX_BYTES = 150000;
+const EMPTY_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 let photoVersion = Date.now();
 
 export function photoUrl(name, country) {
@@ -23,9 +25,17 @@ export function photoUrl(name, country) {
 }
 
 export function photoAvatar(name, country, size = 40) {
-  const img = h("img.avatar", { src: photoUrl(name, country), alt: "", width: size, height: size, loading: "lazy" });
-  img.addEventListener("error", () => img.replaceWith(initialAvatar(name, size)), { once: true });
+  const photo = photoOf(name, country);
+  if (photo.src === null) return initialAvatar(name, size);
+  const img = h("img.avatar", { src: photo.src ?? EMPTY_IMAGE, alt: "", width: size, height: size, decoding: "sync" });
+  if (!photo.src) photo.loading.then(() => (photo.src ? (img.src = photo.src) : img.replaceWith(initialAvatar(name, size))));
   return img;
+}
+
+function photoChanged() {
+  const me = account();
+  if (me) forgetPhoto(me.name, me.country);
+  photoVersion = Date.now();
 }
 
 export function accountButtons(records = false) {
@@ -169,7 +179,7 @@ function statsDialog() {
 async function removePhoto(done, fail) {
   try {
     await request("PUT", "/photo", { data: "" }, await token());
-    photoVersion = Date.now();
+    photoChanged();
     done();
   } catch (e) {
     fail(e.message);
@@ -181,7 +191,7 @@ async function upload(f, done, fail = toast) {
   try {
     const data = await shrink(f);
     await request("PUT", "/photo", { data }, await token());
-    photoVersion = Date.now();
+    photoChanged();
     done();
   } catch (e) {
     fail(e.message || "No se pudo leer esa foto.");
@@ -190,7 +200,7 @@ async function upload(f, done, fail = toast) {
 
 export async function savePhoto(data) {
   await request("PUT", "/photo", { data }, await token());
-  photoVersion = Date.now();
+  photoChanged();
 }
 
 export async function shrink(f) {
