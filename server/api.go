@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-const maxBackupBytes = 16 << 20
-
 func routes(h *hub, st store) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health(st))
@@ -29,8 +27,8 @@ func routes(h *hub, st store) http.Handler {
 	mux.HandleFunc("POST /refresh", refresh(st))
 	mux.HandleFunc("GET /stats", authed(st, stats(st)))
 	mux.HandleFunc("GET /profile", authed(st, profileStats(st, h)))
-	mux.HandleFunc("GET /backup", authed(st, backup(st)))
-	mux.HandleFunc("PUT /backup", authed(st, saveBackup(st)))
+	mux.HandleFunc("GET /backup", backupsPaused)
+	mux.HandleFunc("PUT /backup", backupsPaused)
 	tourRoutes(mux, h, st)
 	transferRoutes(mux)
 	return withCORS(mux)
@@ -85,21 +83,8 @@ func stats(st store) playerHandler {
 	}
 }
 
-func backup(st store) playerHandler {
-	return func(w http.ResponseWriter, r *http.Request, p player) {
-		data, err := st.Backup(r.Context(), p)
-		reply(w)(map[string]string{"data": data}, err)
-	}
-}
-
-func saveBackup(st store) playerHandler {
-	return func(w http.ResponseWriter, r *http.Request, p player) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBackupBytes)
-		var body struct{ Data string }
-		if decode(w, r, &body) {
-			reply(w)(map[string]bool{"ok": true}, st.SaveBackup(r.Context(), p, body.Data))
-		}
-	}
+func backupsPaused(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Las copias de seguridad están en pausa."})
 }
 
 func withAccount(signingUp bool, next func(http.ResponseWriter, *http.Request, account)) http.HandlerFunc {
