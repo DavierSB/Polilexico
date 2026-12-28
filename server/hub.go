@@ -51,7 +51,7 @@ func newHub(st store) *hub {
 }
 
 func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+	conn, err := websocket.Accept(w, r, acceptOptions(r))
 	if err != nil {
 		return
 	}

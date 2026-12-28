@@ -58,6 +58,7 @@ func (s *supabaseStore) Ping(ctx context.Context) error {
 }
 
 func (s *supabaseStore) SaveAdjourned(ctx context.Context, a adjourned) error {
+	a.Save = packSave(a.Save)
 	return s.call(ctx, request{method: "POST", path: "/rest/v1/adjourned_games", body: a, prefer: "resolution=merge-duplicates"}, nil)
 }
 
@@ -65,7 +66,7 @@ func (s *supabaseStore) Adjourned(ctx context.Context, playerID string) ([]adjou
 	path := "/rest/v1/adjourned_games?select=*&or=(player_a." + eq(playerID) + ",player_b." + eq(playerID) + ")"
 	var rows []adjourned
 	err := s.call(ctx, request{method: "GET", path: path}, &rows)
-	return rows, err
+	return unpackAll(rows), err
 }
 
 func (s *supabaseStore) DropAdjourned(ctx context.Context, id string) error {
@@ -76,12 +77,12 @@ func (s *supabaseStore) DueAdjourned(ctx context.Context, before time.Time) ([]a
 	path := "/rest/v1/adjourned_games?select=*&outcome=eq.&untimed=is.false&created_at=lt." + url.QueryEscape(before.UTC().Format(time.RFC3339))
 	var rows []adjourned
 	err := s.call(ctx, request{method: "GET", path: path}, &rows)
-	return rows, err
+	return unpackAll(rows), err
 }
 
 func (s *supabaseStore) Correspondence(ctx context.Context) ([]adjourned, error) {
 	path := "/rest/v1/adjourned_games?select=*&outcome=eq.&untimed=is.true&mode=eq." + modeClassic
 	var rows []adjourned
 	err := s.call(ctx, request{method: "GET", path: path}, &rows)
-	return rows, err
+	return unpackAll(rows), err
 }
