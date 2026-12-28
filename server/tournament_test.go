@@ -95,6 +95,22 @@ func TestJoiningCreatesGamesAndStartsAtFour(t *testing.T) {
 	}
 }
 
+func TestEachPlayerStartsOneGameOfThePair(t *testing.T) {
+	tour := fourPlayers()
+	for range 10 {
+		for _, pair := range [][2]int{{0, 1}, {1, 0}} {
+			first, second := tour.Entrants[pair[0]], tour.Entrants[pair[1]]
+			a, err := newTourGame(tour, first, second, legOut)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if a.PlayerA != first.ID || !a.AToMove {
+				t.Fatalf("debe salir %s: %+v", first.ID, a.AToMove)
+			}
+		}
+	}
+}
+
 func TestTournamentEndsAdjudicatingByScore(t *testing.T) {
 	srv := newTestServer(t)
 	var list []entrant

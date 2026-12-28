@@ -71,7 +71,7 @@ func (h *hub) pairUp(t *tournament, first, second entrant, leg int) {
 }
 
 func newTourGame(t *tournament, first, second entrant, leg int) (adjourned, error) {
-	m, err := classic.NewLocalMatch(first.Name, second.Name, classic.StarterAny, 0, 0, true, listener(func() {}))
+	m, err := classic.NewLocalMatch(first.Name, second.Name, classic.StarterHuman, 0, 0, true, listener(func() {}))
 	if err != nil {
 		return adjourned{}, err
 	}
