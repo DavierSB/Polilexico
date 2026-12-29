@@ -1,7 +1,8 @@
 import { h } from "../dom.js";
 import { openDialog } from "../dialogs.js";
+import { SITE } from "../area.js";
 
-export const DOWNLOAD_URL = "https://polilexico.com/download";
+export const DOWNLOAD_URL = SITE + "/download";
 
 const ANDROID = /Android/i;
 const IOS = /iPhone|iPad|iPod/i;

@@ -2,6 +2,7 @@ const SHELL = "lexico-shell-v1";
 const HASHED = /\/app\/[0-9a-f]{10}\//;
 const APP_PAGES = /^\/(index\.html)?$/;
 const OWN_FILES = /^\/(app|engine|fonts|img|sounds)\/|^\/(favicon\.ico|apple-touch-icon\.png|manifest\.webmanifest)$/;
+const APP_HTML = /app\/([0-9a-f]{10})\//;
 const FRESH_FIRST = [/\/$/, /\/index\.html$/, /\/engine\/manifest\.json$/, /\/version\.json$/];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(SHELL).then((c) => c.add("./")).then(() => self.skipWaiting())));
@@ -27,17 +28,30 @@ async function clearOld() {
 }
 
 async function networkFirst(request) {
+  if (request.mode === "navigate") return openApp(request);
   const cache = await caches.open(SHELL);
   try {
     const response = await fetch(request, { cache: "no-cache" });
-    if (response.ok) {
-      await cache.put(request.mode === "navigate" ? "./" : request, response.clone());
-      if (request.mode === "navigate") dropStaleApps(cache, await response.clone().text());
-    }
+    if (response.ok) await cache.put(request, response.clone());
     return response;
   } catch {
-    return (await cache.match(request.mode === "navigate" ? "./" : request)) ?? Response.error();
+    return (await cache.match(request)) ?? Response.error();
   }
+}
+
+async function openApp(request) {
+  const cache = await caches.open(SHELL);
+  const response = await fetch(request, { cache: "no-cache" }).catch(() => null);
+  const html = response?.ok ? await response.clone().text().catch(() => "") : "";
+  if (!APP_HTML.test(html)) return (await savedApp(cache)) ?? response ?? Response.error();
+  await cache.put("./", response.clone());
+  dropStaleApps(cache, html);
+  return response;
+}
+
+async function savedApp(cache) {
+  const saved = await cache.match("./");
+  return saved && APP_HTML.test(await saved.clone().text()) ? saved : null;
 }
 
 async function cacheFirst(request) {
@@ -51,7 +65,7 @@ async function cacheFirst(request) {
 }
 
 async function dropStaleApps(cache, html) {
-  const live = html.match(/app\/([0-9a-f]{10})\//)?.[1];
+  const live = html.match(APP_HTML)?.[1];
   if (!live) return;
   const keys = await cache.keys();
   await Promise.all(keys.filter((k) => HASHED.test(k.url) && !k.url.includes(`/app/${live}/`)).map((k) => cache.delete(k)));

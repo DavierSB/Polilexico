@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { mergeStore } from "../site/js/transfer/merge.js";
+import { takenFrom, untaken } from "../site/js/transfer/fallback.js";
 import { newKeys, seal, unseal, randomCode } from "../site/js/transfer/seal.js";
 import { HOME, OLD_PAGE, SERVER } from "../site/js/transfer/places.js";
 
@@ -37,7 +38,15 @@ delete globalThis.CompressionStream;
 const plain = await seal(parcel, keys.publicKey);
 globalThis.CompressionStream = compression;
 
+const spare = { session: { name: "R" }, statsReset: { at: 1 }, abandoned: { classic: 2 }, savedGames: { r: { text: "r", updatedAt: 5 } }, wordLists: [{ id: "r", learned: ["a"], studied: 0, completions: 0, used: 1 }] };
+const first = untaken(spare);
+const second = untaken({ ...spare, abandoned: { classic: 3, duplicate: 1 }, savedGames: { ...spare.savedGames, s: { text: "s", updatedAt: 6 } }, wordLists: [{ ...spare.wordLists[0], learned: ["a", "b"] }] }, takenFrom(spare));
+const repeated = untaken(spare, takenFrom(spare));
+
 const checks = {
+  respaldoPrivado: !("session" in first) && !("statsReset" in first) && first.abandoned.classic === 2 && !!first.savedGames.r && first.wordLists.length === 1,
+  respaldoSoloLoNuevo: same(second.abandoned, { classic: 1, duplicate: 1 }) && same(Object.keys(second.savedGames), ["s"]) && second.wordLists.length === 1,
+  respaldoRepetido: repeated.abandoned.classic === 0 && !Object.keys(repeated.savedGames).length && !repeated.wordLists.length,
   sesionNueva: merged.session.name === "Nueva" && merged.sounds === false && merged.vibration === false,
   sesionVieja: mergeStore({}, old).session.name === "Vieja",
   servidorNoSeCopia: merged.server === "https://nuevo" && !("server" in mergeStore({}, old)) && !("transfer" in mergeStore({}, old)),

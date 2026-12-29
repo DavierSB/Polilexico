@@ -11,7 +11,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 SITE = Path("site")
 PAGE = Path("legacy/traspaso")
-MODULES = [SITE / "js/recordsDb.js", *(SITE / f"js/transfer/{n}.js" for n in ("places", "seal", "storage")), PAGE / "send.js"]
+MODULES = [SITE / "js/area.js", SITE / "js/recordsDb.js", *(SITE / f"js/transfer/{n}.js" for n in ("places", "seal", "storage")), PAGE / "send.js"]
 STYLES = [("base", None), ("sections", None), ("desk", None), ("mobile", "(max-width: 899px)")]
 FONTS = [("Roboto", "400", "roboto.woff2"), ("Mulish", "900", "mulish_black.ttf")]
 

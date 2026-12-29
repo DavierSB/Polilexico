@@ -5,8 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Poliléxico</title>
   <link rel="canonical" href="https://polilexico.com/org/">
-  <script>location.replace("https://polilexico.com/org/" + location.search + location.hash);</script>
+  <style>
+    html, body { height: 100%; margin: 0; background: #1B1411; }
+    body { display: grid; place-content: center; justify-items: center; gap: 24px; font-family: system-ui, sans-serif; }
+    button { padding: 12px 24px; border: 0; border-radius: 12px; background: #F2831E; color: #1B1411; font: inherit; font-weight: 700; }
+    [hidden] { display: none; }
+  </style>
+  <script src="/gate.js" data-page="/org/pagina.html"></script>
   <meta http-equiv="refresh" content="0; url=https://polilexico.com/org/">
+  </template>
 </head>
-<body></body>
+<body>
+  <img src="/img/logo.svg" alt="Poliléxico" width="96" height="83">
+  <button id="here" hidden>Abrir aquí</button>
+</body>
 </html>

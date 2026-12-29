@@ -1,4 +1,5 @@
 import { load, save } from "../store.js";
+import { FALLBACK_ROUND } from "./places.js";
 
 const KEY = "transfer";
 const COOLDOWN_MS = 10 * 60 * 1000;
@@ -10,6 +11,15 @@ const LARGEST_BUDGET = 40_000_000;
 
 export function progress() {
   return { budget: FIRST_BUDGET, fails: 0, retryAt: 0, ...load(KEY, {}) };
+}
+
+export function fallbackWaiting() {
+  const { fallback, round } = progress();
+  return !!fallback || (round ?? 0) < FALLBACK_ROUND;
+}
+
+export function noteFallback() {
+  save(KEY, { ...progress(), fallback: true, fallbackCursor: undefined, fails: 0, retryAt: 0 });
 }
 
 export function noteAttempt() {
@@ -25,14 +35,36 @@ export function noteLostTrip() {
 }
 
 export function noteNothing() {
-  save(KEY, { done: true });
+  save(KEY, { ...kept(), done: true, ...settled() });
   return false;
 }
 
 export function noteSuccess(parcel, tookMs) {
-  if (parcel.done) return save(KEY, { done: true });
+  if (parcel.done) return save(KEY, { ...kept(), done: true });
+  save(KEY, { ...paced(tookMs), stored: true, cursor: parcel.cursor });
+}
+
+export function noteFallbackSuccess(parcel, tookMs) {
+  if (parcel.done) return save(KEY, { ...kept(), done: true, ...settled() });
+  save(KEY, { ...paced(tookMs), fallbackCursor: parcel.cursor });
+}
+
+export function withTaken(taken) {
+  return { [KEY]: { ...progress(), taken } };
+}
+
+function kept() {
+  const { taken, round, fallback } = progress();
+  return { taken, round, fallback };
+}
+
+function settled() {
+  return { fallback: undefined, round: FALLBACK_ROUND || undefined };
+}
+
+function paced(tookMs) {
   const pace = Math.min(4, Math.max(0.25, TARGET_MS / tookMs));
-  save(KEY, { ...progress(), budget: within(progress().budget * pace), fails: 0, retryAt: 0, stored: true, cursor: parcel.cursor });
+  return { ...progress(), budget: within(progress().budget * pace), fails: 0, retryAt: 0 };
 }
 
 function within(budget) {
