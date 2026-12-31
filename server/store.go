@@ -17,6 +17,8 @@ type store interface {
 	Refresh(ctx context.Context, refreshToken string) (session, error)
 	Identify(ctx context.Context, accessToken string) (player, error)
 	Record(ctx context.Context, r result) (int64, error)
+	FindResult(ctx context.Context, a adjourned) (int64, error)
+	DropResult(ctx context.Context, gameID int64) error
 	Stats(ctx context.Context, p player) ([]statsRow, error)
 	Find(ctx context.Context, name, country string) (player, error)
 	Backup(ctx context.Context, p player) (string, error)
