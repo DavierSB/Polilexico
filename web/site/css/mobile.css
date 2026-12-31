@@ -451,6 +451,10 @@ body { letter-spacing: .5px; line-height: 1.5; }
 
 .screen-head .text-btn, .game-bar .text-btn { height: 36px; padding: 0 8px; font-family: "Mulish", sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0; }
 
+.period-tabs { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+.period-tab { border: 0; border-radius: 12px; background: var(--surface-variant); font-size: 11px; line-height: 16px; letter-spacing: 0; }
+
 .records-grid { gap: 8px; }
 
 .records-grid .record-card { border: 0; background: var(--surface-variant); }

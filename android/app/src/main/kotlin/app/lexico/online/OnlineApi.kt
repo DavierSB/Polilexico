@@ -29,9 +29,13 @@ data class AccountForm(val name: String, val country: String, val password: Stri
 
 data class RecordHolder(val name: String, val country: String, val value: Int, val word: String, val game: Long? = null)
 
+data class RecordPeriod(val label: String, val holders: List<RecordHolder?>)
+
 data class RecordGame(val log: String, val gcg: String)
 
 private val RECORD_KEYS = listOf("games", "wins", "bingo", "plain", "score")
+
+private val RECORD_PERIODS = listOf("all" to "Histórico", "month" to "Mensual", "week" to "Semanal", "day" to "Diario")
 
 data class OnlineStatsRow(
   val mode: String, val games: Int, val wins: Int, val losses: Int, val draws: Int,
@@ -89,7 +93,12 @@ class OnlineApi(private val server: () -> String, private val http: OkHttpClient
 
   suspend fun presence(): Result<Int> = call("GET", "/presence").map { it.optInt("online") }
 
-  suspend fun records(): Result<List<RecordHolder?>> = call("GET", "/records").map { json -> RECORD_KEYS.map { holder(json.optJSONObject(it)) } }
+  suspend fun records(): Result<List<RecordPeriod>> = call("GET", "/records/periods").map(::recordPeriods)
+
+  private fun recordPeriods(json: JSONObject): List<RecordPeriod> =
+    RECORD_PERIODS.mapNotNull { (key, label) -> json.optJSONObject(key)?.let { RecordPeriod(label, holders(it)) } }
+
+  private fun holders(json: JSONObject): List<RecordHolder?> = RECORD_KEYS.map { holder(json.optJSONObject(it)) }
 
   private fun holder(o: JSONObject?): RecordHolder? = o?.let {
     RecordHolder(it.optString("name"), it.optString("country"), it.optInt("value"), it.optString("word"), it.optLong("game").takeIf { id -> id > 0 })

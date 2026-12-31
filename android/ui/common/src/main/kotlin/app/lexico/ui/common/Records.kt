@@ -3,13 +3,13 @@ package app.lexico.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,23 +25,40 @@ import androidx.compose.ui.unit.sp
 
 data class RecordItem(val name: String, val country: String, val value: Int, val word: String = "", val open: (() -> Unit)? = null)
 
+data class RecordPage(val label: String, val items: List<RecordItem?>) {
+  val isEmpty: Boolean get() = items.all { it == null }
+}
+
 private val RECORD_TITLES = listOf("Más partidas", "Más victorias", "Scrabble más grande", "Mejor jugada sin scrabble", "Mayor puntuación")
 
 @Composable
-fun RecordsDialog(records: List<RecordItem?>?, error: String?, close: () -> Unit) {
+fun RecordsDialog(pages: List<RecordPage>?, error: String?, close: () -> Unit) {
   AlertDialog(
     onDismissRequest = close, title = { Text("Récords") },
-    text = { RecordsBody(records, error) },
+    text = { RecordsBody(pages, error) },
     confirmButton = { TextButton(onClick = close) { Text("Cerrar") } },
   )
 }
 
 @Composable
-private fun RecordsBody(records: List<RecordItem?>?, error: String?) {
+private fun RecordsBody(pages: List<RecordPage>?, error: String?) {
   if (error != null) return Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
-  if (records == null) return CircularProgressIndicator()
-  Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    RECORD_TITLES.zip(records).forEach { (title, item) -> if (item != null) RecordCard(title, item) }
+  if (pages == null) return CircularProgressIndicator()
+  RecordsPager(pages) { RecordsList(it) }
+}
+
+@Composable
+private fun RecordsList(page: RecordPage) {
+  if (page.isEmpty) return NoRecords()
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    RECORD_TITLES.zip(page.items).forEach { (title, item) -> if (item != null) RecordCard(title, item) }
+  }
+}
+
+@Composable
+private fun NoRecords() {
+  Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
+    Text("Sin récords todavía", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 

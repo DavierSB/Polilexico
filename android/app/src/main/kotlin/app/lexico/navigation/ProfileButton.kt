@@ -16,8 +16,10 @@ import app.lexico.game.Lexico
 import app.lexico.online.Lobby
 import app.lexico.online.OnlineSession
 import app.lexico.online.RecordHolder
+import app.lexico.online.RecordPeriod
 import app.lexico.ui.common.MessagesButton
 import app.lexico.ui.common.RecordItem
+import app.lexico.ui.common.RecordPage
 import app.lexico.ui.common.RecordsDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
@@ -41,11 +43,14 @@ internal fun RecordsButton(onGame: (Screen) -> Unit) {
   var open by remember { mutableStateOf(false) }
   TextButton(onClick = { open = true }) { Text("Records") }
   if (!open) return
-  val loaded by produceState<Result<List<RecordHolder?>>?>(null) { value = online.api.records() }
+  val loaded by produceState<Result<List<RecordPeriod>>?>(null) { value = online.api.records() }
   ProvidePhotos(online, Lobby()) {
-    RecordsDialog(loaded?.getOrNull()?.map { it?.let { h -> recordItem(h, onGame) } }, loaded?.exceptionOrNull()?.message) { open = false }
+    RecordsDialog(loaded?.getOrNull()?.map { recordPage(it, onGame) }, loaded?.exceptionOrNull()?.message) { open = false }
   }
 }
+
+private fun recordPage(p: RecordPeriod, onGame: (Screen) -> Unit): RecordPage =
+  RecordPage(p.label, p.holders.map { it?.let { h -> recordItem(h, onGame) } })
 
 private fun recordItem(h: RecordHolder, onGame: (Screen) -> Unit): RecordItem =
   RecordItem(h.name, h.country, h.value, h.word, h.game?.let { id -> { onGame(Screen.RecordReview(id)) } })

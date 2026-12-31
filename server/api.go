@@ -13,7 +13,9 @@ func routes(h *hub, st store) http.Handler {
 	mux.HandleFunc("GET /health", health(st))
 	mux.HandleFunc("GET /ws", h.serve)
 	mux.HandleFunc("GET /presence", presence(h))
-	mux.HandleFunc("GET /records", serveRecords(st))
+	historic := &recordCache{}
+	mux.HandleFunc("GET /records", serveRecords(st, historic))
+	mux.HandleFunc("GET /records/periods", serveRecordPeriods(st, historic))
 	mux.HandleFunc("GET /records/game", serveReplay(st))
 	photos := newPhotoCache()
 	mux.HandleFunc("GET /photo", servePhoto(st, photos))

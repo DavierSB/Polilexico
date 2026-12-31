@@ -321,6 +321,24 @@
   .corr-score { font-size: 17px; }
 }
 
+.records-body, .records { min-width: 0; }
+
+.records { display: flex; flex-direction: column; gap: 16px; }
+
+.period-tabs { display: grid; grid-template-columns: repeat(4, 80px); justify-content: center; gap: 8px; }
+
+.period-tab { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid var(--outline-variant); border-radius: 14px; background: var(--c2); color: var(--on-surface-variant); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
+
+.period-tab.selected { border-color: transparent; background: var(--primary); color: var(--on-primary); }
+
+.records-pages { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+
+.records-pages::-webkit-scrollbar { display: none; }
+
+.records-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+
+.records-empty { display: grid; place-items: center; min-height: 120px; color: var(--on-surface-variant); font-weight: 600; }
+
 .records-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 
 .record-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--c2); border: 1px solid var(--outline-variant); min-width: 0; }

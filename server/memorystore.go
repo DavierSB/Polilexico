@@ -82,6 +82,9 @@ func (s *memoryStore) Identify(_ context.Context, accessToken string) (player, e
 func (s *memoryStore) Record(_ context.Context, r result) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if r.EndedAt.IsZero() {
+		r.EndedAt = time.Now()
+	}
 	s.results = append(s.results, r)
 	return int64(len(s.results)), nil
 }

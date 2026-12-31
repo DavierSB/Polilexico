@@ -37,6 +37,7 @@ type store interface {
 	DueAdjourned(ctx context.Context, before time.Time) ([]adjourned, error)
 	Correspondence(ctx context.Context) ([]adjourned, error)
 	Records(ctx context.Context) (records, error)
+	RecordsSince(ctx context.Context, starts []time.Time) ([]records, error)
 	RecordGames(ctx context.Context) ([]int64, error)
 	SaveReplay(ctx context.Context, gameID int64, data []byte) error
 	Replay(ctx context.Context, gameID int64) ([]byte, error)
@@ -86,6 +87,7 @@ type result struct {
 	Mode      string
 	Settings  map[string]any
 	StartedAt time.Time
+	EndedAt   time.Time
 	Players   []placing
 	Replay    *classic.Replay
 }

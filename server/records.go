@@ -35,8 +35,7 @@ type recordCache struct {
 	at    time.Time
 }
 
-func serveRecords(st store) http.HandlerFunc {
-	cache := &recordCache{}
+func serveRecords(st store, cache *recordCache) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		reply(w)(cache.get(r.Context(), st))
 	}
@@ -98,7 +97,14 @@ func (s *supabaseStore) Records(ctx context.Context) (records, error) {
 
 func (s *supabaseStore) RecordGames(ctx context.Context) ([]int64, error) {
 	rows, err := s.topRows(ctx, bestBingo, bestScore, bestPlain)
-	return gamesIn(rows), err
+	if err != nil {
+		return nil, err
+	}
+	recent, err := s.topsSince(ctx, startsAt(time.Now()).list())
+	if err != nil {
+		log.Printf("récords por período: %v", err)
+	}
+	return append(gamesIn(rows), topGames(recent)...), nil
 }
 
 func (s *supabaseStore) withReplays(ctx context.Context, r records) records {
@@ -182,23 +188,31 @@ func (s *supabaseStore) holderOf(ctx context.Context, row holderRow) (*holder, e
 func (s *memoryStore) Records(context.Context) (records, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	games, wins := s.classicCounts()
-	bingo, score, plain := s.classicTops()
+	return s.recordsSince(time.Time{}), nil
+}
+
+func (s *memoryStore) recordsSince(since time.Time) records {
+	games, wins := s.classicCounts(since)
+	bingo, score, plain := s.classicTops(since)
 	found := records{Games: s.holderOf(most(games)), Wins: s.holderOf(most(wins)), Bingo: s.holderOf(bingo), Score: s.holderOf(score), Plain: s.holderOf(plain)}
-	return found.onlySaved(func(id int64) bool { return s.replays[id] != nil }), nil
+	return found.onlySaved(func(id int64) bool { return s.replays[id] != nil })
 }
 
 func (s *memoryStore) RecordGames(context.Context) ([]int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	bingo, score, plain := s.classicTops()
-	return gamesIn([]holderRow{bingo, score, plain}), nil
+	var ids []int64
+	for _, since := range append(startsAt(time.Now()).list(), time.Time{}) {
+		bingo, score, plain := s.classicTops(since)
+		ids = append(ids, gamesIn([]holderRow{bingo, score, plain})...)
+	}
+	return ids, nil
 }
 
-func (s *memoryStore) classicCounts() (games, wins map[string]int) {
+func (s *memoryStore) classicCounts(since time.Time) (games, wins map[string]int) {
 	games, wins = map[string]int{}, map[string]int{}
 	for _, r := range s.results {
-		if r.Mode != modeClassic {
+		if r.Mode != modeClassic || r.EndedAt.Before(since) {
 			continue
 		}
 		for _, p := range r.Players {
@@ -211,9 +225,9 @@ func (s *memoryStore) classicCounts() (games, wins map[string]int) {
 	return games, wins
 }
 
-func (s *memoryStore) classicTops() (bingo, score, plain holderRow) {
+func (s *memoryStore) classicTops(since time.Time) (bingo, score, plain holderRow) {
 	for i, r := range s.results {
-		if r.Mode != modeClassic {
+		if r.Mode != modeClassic || r.EndedAt.Before(since) {
 			continue
 		}
 		id := int64(i + 1)

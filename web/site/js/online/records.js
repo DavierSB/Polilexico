@@ -4,18 +4,31 @@ import { openDialog, actions } from "../dialogs.js";
 import { nameFlag } from "../parts.js";
 import { request } from "./api.js";
 import { photoAvatar } from "./profile.js";
+import { recordsPager } from "./recordsPager.js";
 
 const KINDS = [["games", "Más partidas"], ["wins", "Más victorias"], ["bingo", "Scrabble más grande"], ["plain", "Mejor jugada sin scrabble"], ["score", "Mayor puntuación"]];
+const PERIODS = [["all", "Histórico"], ["month", "Mensual"], ["week", "Semanal"], ["day", "Diario"]];
 
 export function recordsButton() {
   return h("button.text-btn.records-btn", { onclick: recordsDialog }, "Records");
 }
 
 function recordsDialog() {
-  const body = h("div.records-grid", {}, h("div.spinner"));
-  const close = openDialog((close) => [h("h2", {}, "Récords"), body, actions(h("button.text-btn", { onclick: close }, "Cerrar"))], { wide: true });
-  request("GET", "/records").then((r) => replace(body, KINDS.filter(([key]) => r[key]).map(([key, title]) => recordCard(title, r[key], close))))
-    .catch((e) => replace(body, h("p.muted", {}, e.message)));
+  const body = h("div.records-body", {}, h("div.spinner"));
+  let pager = null;
+  const close = openDialog((close) => [h("h2", {}, "Récords"), body, actions(h("button.text-btn", { onclick: close }, "Cerrar"))], { wide: true, onClose: () => pager?.stop() });
+  request("GET", "/records/periods").then((r) => {
+    if (!body.isConnected) return;
+    pager = recordsPager(PERIODS.filter(([key]) => r[key]).map(([key, label]) => periodPage(label, r[key], close)));
+    replace(body, pager.el);
+    pager.start();
+  }).catch((e) => replace(body, h("p.muted", {}, e.message)));
+}
+
+function periodPage(label, records, close) {
+  const cards = KINDS.filter(([key]) => records[key]).map(([key, title]) => recordCard(title, records[key], close));
+  const content = cards.length ? h("div.records-grid", {}, cards) : h("div.records-empty", {}, "Sin récords todavía");
+  return { label, content, empty: !cards.length };
 }
 
 export function recordGame(id) {
