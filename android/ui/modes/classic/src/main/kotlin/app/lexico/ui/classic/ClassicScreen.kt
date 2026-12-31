@@ -27,7 +27,7 @@ fun ClassicScreen(view: ClassicView, style: BoardStyle, actions: ClassicActions,
   val dialogs = rememberClassicDialogs(view)
   var message by rememberNotice(view.notice)
   Pausable(view.paused, actions::resume.takeIf { view.status == null }, view.status) {
-    HandOff(view) { ClassicLayout(view, c, style, actions, dialogs, message, onTheme, onAdjourn) { message = it } }
+    HandOff(view) { GameSwipes(view.swipe) { ClassicLayout(view, c, style, actions, dialogs, message, onTheme, onAdjourn) { message = it } } }
   }
   ClassicDialogsShown(view, c, actions, dialogs, style)
 }
@@ -99,4 +99,5 @@ private fun Controls(view: ClassicView, c: TilePlacer, actions: ClassicActions, 
     onPass = { dialogs.pass = true },
     onClaim = { c.recall(); actions.claim() },
   )
+  view.swipe?.let { SwipeButtons(it) }
 }

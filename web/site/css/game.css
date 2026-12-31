@@ -589,3 +589,49 @@ button.word-row { cursor: pointer; }
 .bag-out-word { padding: 6px 14px; border-radius: var(--pill); background: var(--surface-variant); font-size: 17px; font-weight: 800; letter-spacing: .06em; }
 .bag-out-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .bag-out-buttons .btn { padding-inline: 8px; white-space: nowrap; }
+
+.game:has(> .game-switch) { grid-template-areas: "bar" "opponent" "board" "me" "rack" "buttons" "switch" "notice" "side"; }
+
+html:has(.game-switch), body:has(.game-switch) { overscroll-behavior-x: none; }
+
+.game-switch { grid-area: switch; display: flex; gap: 6px; }
+
+.game-switch[hidden] { display: none; }
+
+.game-arrow { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; font-size: 14px; gap: 6px; }
+
+.game-arrow.next { flex-direction: row-reverse; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .game:has(> .game-switch) {
+    --board: min(calc(var(--app-h) - 24px), calc(100vw - var(--side) - 168px));
+    grid-template-areas: "board bar" "board opponent" "board me" "board rack" "board buttons" "board notice" "board side";
+  }
+
+  .game-switch:not([hidden]) { display: contents; }
+  .game-arrow .label { display: none; }
+
+  .game-switch .game-arrow {
+    position: fixed;
+    top: 50%;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+    padding: 0 0 4px;
+    transform: translateY(-50%);
+    border: 1px solid var(--outline-variant);
+    border-radius: 50%;
+    background: var(--c3);
+    color: var(--on-surface);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .game-switch .game-arrow:hover { background: var(--c4); }
+  .game-arrow.previous { left: 12px; }
+  .game-arrow.next { right: 12px; }
+}

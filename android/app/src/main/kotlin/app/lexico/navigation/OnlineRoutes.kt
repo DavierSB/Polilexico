@@ -49,6 +49,7 @@ import app.lexico.ui.games.GameFolder
 import app.lexico.ui.classic.NewOnlineClassicScreen
 import app.lexico.game.modes.classic.ClassicState
 import app.lexico.ui.classic.AfterMove
+import app.lexico.ui.classic.GameSwipe
 import app.lexico.ui.common.AwaitingReconnection
 import app.lexico.ui.common.Disconnected
 import app.lexico.ui.common.GoneCover
@@ -368,6 +369,7 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
       it, nav, themes, lexico.finishedGames, shown, handOff = false, pausable = false, closeOnLeave = false,
       watchers = watchers.map(::personItem), onAdjourn = { if (info.timed) adjourning = true else { client.park(); nav.back() } }, online = true,
       finalDeadline = finalDeadline, afterMove = if (info.timed || state == null) null else afterMove(client, info, state),
+      swipe = if (info.timed || state == null) null else gameSwipe(client, info, state),
     )
     AdjournDialogs(client, info, over || ended != null, adjourning) { adjourning = false }
   }
@@ -377,10 +379,19 @@ private fun ClassicOnline(client: OnlineClient, info: RoomInfo, lexico: Lexico, 
 @Composable
 private fun afterMove(client: OnlineClient, info: RoomInfo, state: ClassicState): AfterMove {
   val lobby by client.lobby.collectAsState()
-  val rival = info.players.firstOrNull { it != info.me }.orEmpty()
-  val next = nextGame(lobby, CurrentGame(rival, state.myScore, state.opponentScore, state.myTurn))
+  val next = nextGame(lobby, currentGame(info, state))
   return AfterMove(next?.let { { client.resume(it) } })
 }
+
+@Composable
+private fun gameSwipe(client: OnlineClient, info: RoomInfo, state: ClassicState): GameSwipe? {
+  val lobby by client.lobby.collectAsState()
+  val around = neighbours(lobby, currentGame(info, state)) ?: return null
+  return GameSwipe(previous = { client.resume(around.previous) }, next = { client.resume(around.next) })
+}
+
+private fun currentGame(info: RoomInfo, state: ClassicState): CurrentGame =
+  CurrentGame(info.players.firstOrNull { it != info.me }.orEmpty(), state.myScore, state.opponentScore, state.myTurn, info.adjournedId)
 
 @Composable
 private fun DuplicateOnline(client: OnlineClient, info: RoomInfo, nav: Navigator, themes: ThemeState) {

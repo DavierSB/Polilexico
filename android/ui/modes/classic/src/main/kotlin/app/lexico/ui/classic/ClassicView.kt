@@ -83,6 +83,7 @@ data class ClassicView(
   val claim: ClaimVerdict? = null,
   val retryable: Boolean = false,
   val afterMove: AfterMove? = null,
+  val swipe: GameSwipe? = null,
 ) {
   val canArrange: Boolean get() = end == null && !watching
   val latestScore: Int? get() = moves.lastOrNull { it.type == MoveType.PLACEMENT }?.points

@@ -48,6 +48,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
   internal val tourPopups: StateFlow<List<OnlineEvent.TourNotice>> = _tourPopups.asStateFlow()
   private val _room = MutableStateFlow<RoomInfo?>(null)
   val room: StateFlow<RoomInfo?> = _room.asStateFlow()
+  @Volatile private var resuming: String? = null
   private val _game = MutableStateFlow<ClassicGame?>(null)
   val game: StateFlow<ClassicGame?> = _game.asStateFlow()
   private val _table = MutableStateFlow<String?>(null)
@@ -204,6 +205,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
 
   fun resume(id: String) {
     forget()
+    resuming = id
     sendWhenOnline(roomAction("resume", id))
   }
 
@@ -278,6 +280,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
     _adjournAsk.value = _adjournAsk.value?.takeIf { it.code.isNotEmpty() && it.code != _room.value?.id }
     _game.value?.close()
     _room.value = null
+    resuming = null
     _game.value = null
     _table.value = null
     _record.value = null
@@ -363,7 +366,7 @@ class OnlineClient internal constructor(private val online: Online, private val 
     when (e) {
       OnlineEvent.Welcome -> welcomed()
       is OnlineEvent.Refused -> refuse(e.reason)
-      is OnlineEvent.Failed -> if (_room.value == null) _ended.value = e.reason else flash(e.reason)
+      is OnlineEvent.Failed -> failed(e.reason)
       is OnlineEvent.LobbyChanged -> lobbyChanged(e.lobby)
       is OnlineEvent.Room -> seated(e.info)
       is OnlineEvent.State -> { mirror(e); rejoinIfLive() }
@@ -382,6 +385,12 @@ class OnlineClient internal constructor(private val online: Online, private val 
       is OnlineEvent.Moved -> heardMove(e.move)
       is OnlineEvent.TourNotice -> tourNotice(e)
     }
+  }
+
+  private fun failed(reason: String) {
+    if (_room.value != null) return flash(reason)
+    resuming = null
+    _ended.value = reason
   }
 
   private fun heardMove(move: CorrMove) {
@@ -437,8 +446,9 @@ class OnlineClient internal constructor(private val online: Online, private val 
   }
 
   private fun seated(info: RoomInfo) {
+    val adjournedId = resuming ?: _room.value?.takeIf { it.id == info.id }?.adjournedId
     if (_room.value?.id != info.id) forget()
-    _room.value = info
+    _room.value = info.copy(adjournedId = adjournedId)
     if (awaitingRoom && info.duplicate && !info.watching) _rejoined.tryEmit(Unit)
     awaitingRoom = false
     awaitingGame = !info.watching

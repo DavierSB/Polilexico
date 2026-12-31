@@ -47,6 +47,7 @@ class OnlineClient {
     this.table = null;
     this.record = null;
     this.room = null;
+    this.resuming = null;
     this.rejoining = false;
     this.notice = null;
     this.ended = null;
@@ -179,6 +180,7 @@ class OnlineClient {
 
   resumeAdjourned(id) {
     this.forgetRoom();
+    this.resuming = id;
     this.roomAction("resume", id);
   }
 
@@ -322,8 +324,9 @@ class OnlineClient {
   seatedIn(e) {
     const back = this.awaitingRoom && !e.watching;
     this.awaitingRoom = false;
+    const adjournedId = this.resuming ?? (this.room?.id === e.code ? this.room.adjournedId : null);
     if (this.room?.id !== e.code) this.forgetRoom();
-    this.room = { id: e.code, duplicate: e.mode === "duplicate", me: e.name, host: e.host, players: e.players ?? [], first: !!e.first, watching: !!e.watching, timed: !e.untimed, deadlineMs: e.deadlineMs ?? 0, hostAway: !!e.hostAway };
+    this.room = { id: e.code, duplicate: e.mode === "duplicate", me: e.name, host: e.host, players: e.players ?? [], first: !!e.first, watching: !!e.watching, timed: !e.untimed, deadlineMs: e.deadlineMs ?? 0, hostAway: !!e.hostAway, adjournedId };
     if (this.ended === GAME_GONE) this.ended = null;
     if (back) this.rejoining = true;
   }
@@ -364,7 +367,7 @@ const HANDLERS = {
     c.link = null;
     c.connected = false;
   },
-  error: (c, e) => (c.room ? c.flash(e.reason) : (c.ended = e.reason)),
+  error: (c, e) => (c.room ? c.flash(e.reason) : ((c.resuming = null), (c.ended = e.reason))),
   lobby: (c, e) => c.heardLobby(e),
   room: (c, e) => c.seatedIn(e),
   state: (c, e) => c.mirror(e),

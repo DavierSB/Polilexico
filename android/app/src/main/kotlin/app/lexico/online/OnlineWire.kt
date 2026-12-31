@@ -9,6 +9,7 @@ internal const val ONLINE_PROTOCOL = 8
 data class RoomInfo(
   val id: String, val duplicate: Boolean, val me: String, val host: String, val players: List<String>, val first: Boolean,
   val watching: Boolean = false, val timed: Boolean = true, val hostAway: Boolean = false,
+  val adjournedId: String? = null,
 )
 
 data class LiveGame(

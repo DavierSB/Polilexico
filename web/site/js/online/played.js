@@ -26,8 +26,8 @@ function playedDialog(move, session, rival) {
   }, { onClose: () => stop() });
 }
 
-function currentOf({ state }, rival) {
-  return { rival, mine: state.myScore, theirs: state.opponentScore, myTurn: state.myTurn };
+export function currentOf({ state }, rival) {
+  return { rival, mine: state.myScore, theirs: state.opponentScore, myTurn: state.myTurn, id: online.room?.adjournedId };
 }
 
 function drawNext(slot, c, current, close) {

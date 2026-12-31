@@ -11,6 +11,7 @@ import { writeMessage } from "./messages.js";
 import { photoUrl, seatProfile } from "./profile.js";
 import { forget } from "../tabMemory.js";
 import { announcePlayed } from "./played.js";
+import { gameSwitcher } from "./switchGame.js";
 
 const INVALID_MS = 5000;
 const GONE_MS = 2500;
@@ -27,7 +28,7 @@ export function onlineGameScreen(app) {
   online.acquire();
   replace(holder, h("div.card.empty-card", {}, h("p", {}, "Entrando en la sala…")));
   const stop = online.subscribe((c) => update(screen, c));
-  return () => (stop(), screen.view?.destroy(), screen.stopInvalids?.(), screen.stopPlayed?.(), forgetView(screen), clearTimeout(screen.awayTimer), clearTimeout(screen.goneTimer), screen.cover.remove(), online.release());
+  return () => (stop(), screen.view?.destroy(), screen.stopInvalids?.(), screen.stopPlayed?.(), screen.stopSwitch?.(), forgetView(screen), clearTimeout(screen.awayTimer), clearTimeout(screen.goneTimer), screen.cover.remove(), online.release());
 }
 
 function forgetView(screen) {
@@ -37,7 +38,7 @@ function forgetView(screen) {
 }
 
 function update(screen, c) {
-  if (!c.room && !c.ended) return go(lobbyRoute(), true);
+  if (!c.room && !c.ended && !screen.switching) return go(lobbyRoute(), true);
   if (c.session && c.session !== screen.session) mount(screen, c);
   if (c.notice && c.notice !== screen.notice) toast(c.notice);
   screen.notice = c.notice;
@@ -60,7 +61,7 @@ function noticeOf(c) {
 }
 
 function drawCover(screen, c) {
-  const kind = c.ended === GAME_GONE ? "gone" : c.ended === ADJOURNED ? "adjourned" : c.status && !c.ended && c.room ? "offline" : null;
+  const kind = c.ended === GAME_GONE ? "gone" : c.ended === ADJOURNED ? "adjourned" : c.status && !c.ended && (c.room || screen.switching) ? "offline" : null;
   if (!screen.cover.isConnected) document.getElementById("layer").append(screen.cover);
   screen.cover.classList.toggle("hidden", !kind);
   if (kind === screen.coverKind) return;
@@ -81,6 +82,8 @@ function mount(screen, c) {
   screen.view?.destroy();
   screen.stopInvalids?.();
   screen.stopPlayed?.();
+  screen.stopSwitch?.();
+  screen.switching = false;
   screen.session = c.session;
   const sides = seats(c);
   screen.stopInvalids = c.room.watching ? announceInvalids(c.session, sides) : null;
@@ -100,6 +103,17 @@ function mount(screen, c) {
     chat: () => writeMessage(),
   });
   (screen.holder.isConnected ? screen.holder : document.querySelector(".game"))?.replaceWith(screen.view.el);
+  screen.stopSwitch = c.room.watching || c.room.timed ? null : gameSwitcher(screen.view.el, c.session, rivalOf(c), (game) => switchTo(screen, c, game));
+}
+
+function switchTo(screen, c, game) {
+  if (screen.switching) return;
+  screen.switching = true;
+  screen.view.el.inert = true;
+  screen.view.destroy();
+  screen.view = null;
+  forgetView(screen);
+  c.resumeAdjourned(game.id);
 }
 
 function announceInvalids(session, sides) {

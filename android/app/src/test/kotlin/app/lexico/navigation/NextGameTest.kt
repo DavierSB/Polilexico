@@ -26,4 +26,29 @@ class NextGameTest {
 
   @Test fun otherGameWithTheSameRivalIsOffered() =
     assertEquals("back", next(game("here", "Ana", 9, mine = 20, myTurn = false), game("back", "Ana", 3)))
+
+  private fun around(vararg games: AdjournedGame) =
+    neighbours(Lobby(adjourned = games.toList()), current)?.let { it.previous.id to it.next.id }
+
+  @Test fun neighboursFollowTheTurnOrder() = assertEquals(
+    "b" to "d",
+    around(game("d", "Dora", 7), game("a", "Beto", 1), game("here", "Ana", 5, mine = 20, myTurn = false), game("b", "Carla", 3), game("e", "Eva", 9)),
+  )
+
+  @Test fun neighboursWrapAroundTheEnds() = assertEquals(
+    "b" to "a", around(game("a", "Beto", 1), game("b", "Carla", 3), game("here", "Ana", 5, mine = 20, myTurn = false)),
+  )
+
+  @Test fun twinGamesWithTheSameRivalAreToldApartById() {
+    val lobby = Lobby(adjourned = listOf(game("first", "Ana", 1), game("second", "Ana", 2), game("third", "Beto", 3)))
+    val from = { id: String? -> neighbours(lobby, CurrentGame("Ana", 0, 0, myTurn = true, id = id))?.next?.id }
+    assertEquals(listOf("second", "third", "third"), listOf(from("first"), from("second"), from(null)))
+  }
+
+  @Test fun onlyTwinsLeftAreStillOfferedWhenTheIdIsUnknown() {
+    val lobby = Lobby(adjourned = listOf(game("first", "Ana", 1), game("second", "Ana", 2)))
+    assertEquals("second", neighbours(lobby, CurrentGame("Ana", 0, 0, myTurn = true))?.next?.id)
+  }
+
+  @Test fun aloneThereAreNoNeighbours() = assertNull(around(game("here", "Ana", 5, mine = 20, myTurn = false), game("a", "Beto", 1, myTurn = false)))
 }
