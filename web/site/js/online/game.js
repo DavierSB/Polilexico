@@ -65,6 +65,7 @@ function drawCover(screen, c) {
   screen.cover.classList.toggle("hidden", !kind);
   if (kind === screen.coverKind) return;
   screen.coverKind = kind;
+  clearTimeout(screen.goneTimer);
   if (kind === "gone") screen.goneTimer = setTimeout(() => (online.leave(), go("", true)), GONE_MS);
   const back = (leave) => h("button.text-btn", { onclick: () => (leave && online.leave(), go(leave ? lobbyRoute() : "")) }, "Volver");
   const covers = {

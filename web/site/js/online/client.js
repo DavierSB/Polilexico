@@ -207,7 +207,7 @@ class OnlineClient {
   }
 
   leave() {
-    this.send({ t: "leave" });
+    if (!this.ended) this.send({ t: "leave" });
     this.forgetRoom();
     this.changed();
   }
@@ -324,6 +324,7 @@ class OnlineClient {
     this.awaitingRoom = false;
     if (this.room?.id !== e.code) this.forgetRoom();
     this.room = { id: e.code, duplicate: e.mode === "duplicate", me: e.name, host: e.host, players: e.players ?? [], first: !!e.first, watching: !!e.watching, timed: !e.untimed, deadlineMs: e.deadlineMs ?? 0, hostAway: !!e.hostAway };
+    if (this.ended === GAME_GONE) this.ended = null;
     if (back) this.rejoining = true;
   }
 
