@@ -18,6 +18,7 @@ func main() {
 	h := newHub(store)
 	h.loadTournaments(context.Background())
 	go h.sweepForever()
+	go h.expireForever()
 	go h.tourBotsForever()
 	go adjournOnShutdown(h)
 	log.Printf("escuchando en :%s (%s)", cfg.port, store.Name())

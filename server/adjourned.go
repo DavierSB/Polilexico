@@ -234,6 +234,12 @@ func (h *hub) sweepForever() {
 func (h *hub) sweep(now time.Time) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	h.sweepTimed(ctx, now)
+	h.sweepCorrespondence(ctx, now)
+	h.sweepTournaments(now)
+}
+
+func (h *hub) sweepTimed(ctx context.Context, now time.Time) {
 	due, err := h.store.DueAdjourned(ctx, now.Add(-adjournedTTL))
 	if err != nil {
 		log.Printf("aplazadas vencidas: %v", err)
@@ -242,8 +248,6 @@ func (h *hub) sweep(now time.Time) {
 	for _, a := range due {
 		h.settle(h.current(a))
 	}
-	h.sweepCorrespondence(ctx, now)
-	h.sweepTournaments(now)
 }
 
 func (h *hub) current(a adjourned) adjourned {

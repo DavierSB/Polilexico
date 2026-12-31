@@ -224,8 +224,8 @@ func (h *hub) check(a adjourned, now time.Time) {
 	case !a.pending() || !a.correspondence():
 	case a.TurnAt == "":
 		h.upgrade(a)
-	case now.After(a.dueAt()):
-		h.expire(a)
+	case a.overdue(now):
+		h.expire(a, now)
 	}
 }
 
@@ -241,14 +241,16 @@ func (h *hub) upgrade(a adjourned) {
 	h.storeRecord(a)
 }
 
-func (h *hub) expire(a adjourned) {
+func (h *hub) expire(a adjourned, now time.Time) {
 	h.corrMu.Lock()
 	defer h.corrMu.Unlock()
 	if r := h.corrRoomOf(a.ID); r != nil {
 		r.expire()
 		return
 	}
-	h.expireSaved(h.current(a))
+	if a = h.current(a); a.overdue(now) {
+		h.expireSaved(a)
+	}
 }
 
 func (h *hub) expireSaved(a adjourned) {
